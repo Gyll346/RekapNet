@@ -55,7 +55,9 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -115,10 +117,16 @@ private fun RekapNetApp(bridge: EngineBridge) {
     var showPeriodPicker by remember { mutableStateOf(false) }
 
     var activeTab by remember { mutableStateOf("beranda") }
+    var visitedTabs by remember { mutableStateOf(setOf("beranda")) }
     var incomeFilter by remember { mutableStateOf("semua") }
     var expenseFilter by remember { mutableStateOf("semua") }
     var custQuery by remember { mutableStateOf("") }
     var custFilter by remember { mutableStateOf("") }
+
+    fun goTab(tab: String) {
+        activeTab = tab
+        if (tab !in visitedTabs) visitedTabs = visitedTabs + tab
+    }
 
     var settings by remember { mutableStateOf(AppSettings()) }
     var periodDash by remember { mutableStateOf<PeriodDashboardData?>(null) }
@@ -133,16 +141,17 @@ private fun RekapNetApp(bridge: EngineBridge) {
 
     fun toast(msg: String) = Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
 
-    fun reloadAll() {
+    fun reloadAll(includeStatic: Boolean = false) {
         scope.launch {
             runCatching {
                 withContext(Dispatchers.IO) {
-                    val s = bridge.getSettings()
+                    val s = if (includeStatic) bridge.getSettings() else settings
+                    val ag = if (includeStatic || allAgents.isEmpty()) bridge.getAllAgents() else allAgents
                     val pd = bridge.getPeriodDashboard(periodMode, year, month, weekRefDate)
-                    val cl = bridge.getCustomers(year, month, custQuery, custFilter)
+                    // Load unfiltered customers & cashflow once; screen filters stay instant in memory.
+                    val cl = bridge.getCustomers(year, month, "", "")
                     val v = bridge.getVoucherOverview(year, month)
-                    val ag = bridge.getAllAgents()
-                    val cf = bridge.getCashflow(year, month, expenseFilter)
+                    val cf = bridge.getCashflow(year, month, "semua")
                     listOf(s, pd, cl, v, ag, cf)
                 }
             }.onSuccess { res ->
@@ -177,7 +186,7 @@ private fun RekapNetApp(bridge: EngineBridge) {
                     }
                 }.onSuccess { r ->
                     toast("Import berhasil: ${r.customers} pelanggan, total masuk ${formatRp(r.monthlyTotal + r.voucherTotal)}")
-                    reloadAll()
+                    reloadAll(includeStatic = true)
                 }.onFailure { e ->
                     toast("Import gagal: ${e.message}")
                 }
@@ -243,13 +252,13 @@ private fun RekapNetApp(bridge: EngineBridge) {
             }
         }.onSuccess {
             ready = true
-            reloadAll()
+            reloadAll(includeStatic = true)
         }.onFailure { err ->
             initError = err.message ?: "Gagal menyiapkan aplikasi."
         }
     }
 
-    LaunchedEffect(year, month, periodMode, weekRefDate, custQuery, custFilter, expenseFilter) {
+    LaunchedEffect(year, month, periodMode, weekRefDate) {
         if (ready) reloadAll()
     }
 
@@ -323,7 +332,7 @@ private fun RekapNetApp(bridge: EngineBridge) {
                         Surface(
                             modifier = Modifier
                                 .size(44.dp)
-                                .clickable { activeTab = if (activeTab == "settings") "beranda" else "settings" },
+                                .clickable { goTab(if (activeTab == "settings") "beranda" else "settings") },
                             shape = RoundedCornerShape(10.dp),
                             color = c.card,
                             border = BorderStroke(1.dp, c.divider),
@@ -390,232 +399,246 @@ private fun RekapNetApp(bridge: EngineBridge) {
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp),
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            BottomTabItem("beranda", "Beranda", activeTab == "beranda", Modifier.weight(1f)) { activeTab = "beranda" }
-                            BottomTabItem("bulanan", "Bulanan", activeTab == "bulanan", Modifier.weight(1f)) { activeTab = "bulanan" }
-                            BottomTabItem("voucheran", "Voucher", activeTab == "voucheran", Modifier.weight(1f)) { activeTab = "voucheran" }
-                            BottomTabItem("aruskas", "Arus Kas", activeTab == "aruskas", Modifier.weight(1f)) { activeTab = "aruskas" }
+                            BottomTabItem("beranda", "Beranda", activeTab == "beranda", Modifier.weight(1f)) { goTab("beranda") }
+                            BottomTabItem("bulanan", "Bulanan", activeTab == "bulanan", Modifier.weight(1f)) { goTab("bulanan") }
+                            BottomTabItem("voucheran", "Voucher", activeTab == "voucheran", Modifier.weight(1f)) { goTab("voucheran") }
+                            BottomTabItem("aruskas", "Arus Kas", activeTab == "aruskas", Modifier.weight(1f)) { goTab("aruskas") }
                         }
                     }
                 }
             },
         ) { innerPadding ->
-            Column(
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(innerPadding)
-                    .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
+                    .padding(innerPadding),
             ) {
-                when (activeTab) {
-                    "beranda" -> periodDash?.let { pd ->
-                        BerandaScreen(
-                            data = pd,
-                            periodMode = periodMode,
-                            onPeriodMode = { nextMode ->
-                                periodMode = nextMode
-                                if (nextMode == "week") {
-                                    // Keep current month visible when jumping to week mode
-                                    val curRef = runCatching { LocalDate.parse(weekRefDate) }.getOrDefault(now)
-                                    if (curRef.year != year || curRef.monthValue != month) {
-                                        weekRefDate = if (year == now.year && month == now.monthValue) now.toString()
-                                        else LocalDate.of(year, month, 1).toString()
-                                    }
-                                }
-                            },
-                            onOpenPeriodPicker = { showPeriodPicker = true },
-                            onSelectBreakdownBar = { bar ->
-                                when (periodMode) {
-                                    "year" -> {
-                                        val parts = bar.key.split("-")
-                                        if (parts.size == 2) {
-                                            year = parts[0].toIntOrNull() ?: year
-                                            month = parts[1].toIntOrNull() ?: month
-                                            periodMode = "month"
+                if ("beranda" in visitedTabs) {
+                    TabPane(active = activeTab == "beranda") {
+                        periodDash?.let { pd ->
+                            BerandaScreen(
+                                data = pd,
+                                periodMode = periodMode,
+                                onPeriodMode = { nextMode ->
+                                    periodMode = nextMode
+                                    if (nextMode == "week") {
+                                        val curRef = runCatching { LocalDate.parse(weekRefDate) }.getOrDefault(now)
+                                        if (curRef.year != year || curRef.monthValue != month) {
+                                            weekRefDate = if (year == now.year && month == now.monthValue) now.toString()
+                                            else LocalDate.of(year, month, 1).toString()
                                         }
                                     }
-                                    "month" -> {
-                                        weekRefDate = bar.key
-                                        periodMode = "week"
+                                },
+                                onOpenPeriodPicker = { showPeriodPicker = true },
+                                onSelectBreakdownBar = { bar ->
+                                    when (periodMode) {
+                                        "year" -> {
+                                            val parts = bar.key.split("-")
+                                            if (parts.size == 2) {
+                                                year = parts[0].toIntOrNull() ?: year
+                                                month = parts[1].toIntOrNull() ?: month
+                                                periodMode = "month"
+                                            }
+                                        }
+                                        "month" -> {
+                                            weekRefDate = bar.key
+                                            periodMode = "week"
+                                        }
                                     }
+                                },
+                                incomeFilter = incomeFilter,
+                                onIncomeFilter = { incomeFilter = it },
+                                onQuickDeposit = {
+                                    pendingOpenDeposit = true
+                                    goTab("voucheran")
+                                },
+                                onQuickExpense = {
+                                    pendingOpenExpense = true
+                                    goTab("aruskas")
+                                },
+                                onPayDue = { quickPayDue = it },
+                                onSeeAllCustomers = {
+                                    custFilter = "unpaid"
+                                    goTab("bulanan")
+                                },
+                                onImportExcel = {
+                                    importLauncher.launch(arrayOf("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                                },
+                                reminderTime = settings.reminderTime,
+                            )
+                        }
+                    }
+                }
+
+                if ("bulanan" in visitedTabs) {
+                    TabPane(active = activeTab == "bulanan") {
+                        BulananScreen(
+                            year = year,
+                            month = month,
+                            allCustomers = customers,
+                            monthlyTotal = cashflow?.monthlyIn ?: 0L,
+                            query = custQuery,
+                            statusFilter = custFilter,
+                            onQueryChange = { custQuery = it },
+                            onStatusFilter = { custFilter = it },
+                            onLoadHistory = { cid -> bridge.getCustomerHistory(cid, year) },
+                            onSaveBill = { cid, amt, dt, st, note ->
+                                scope.launch {
+                                    withContext(Dispatchers.IO) {
+                                        bridge.saveMonthlyBill(cid, year, month, amt, dt, st, note)
+                                    }
+                                    toast("Tagihan disimpan.")
+                                    reloadAll()
                                 }
                             },
-                            incomeFilter = incomeFilter,
-                            onIncomeFilter = { incomeFilter = it },
-                            onQuickDeposit = {
-                                pendingOpenDeposit = true
-                                activeTab = "voucheran"
+                            onAddCustomer = { name, amt, due, st, note ->
+                                scope.launch {
+                                    runCatching {
+                                        withContext(Dispatchers.IO) {
+                                            bridge.addCustomer(name, amt, due, st, note)
+                                        }
+                                    }.onSuccess {
+                                        toast("Pelanggan $name ditambahkan.")
+                                        reloadAll()
+                                    }.onFailure { toast("Gagal: ${it.message}") }
+                                }
                             },
-                            onQuickExpense = {
-                                pendingOpenExpense = true
-                                activeTab = "aruskas"
+                            onUpdateCustomer = { id, name, amt, due, st, note ->
+                                scope.launch {
+                                    runCatching {
+                                        withContext(Dispatchers.IO) {
+                                            bridge.updateCustomer(id, name, amt, due, st, note)
+                                        }
+                                    }.onSuccess {
+                                        toast("Data $name diperbarui.")
+                                        reloadAll()
+                                    }.onFailure { toast("Gagal: ${it.message}") }
+                                }
                             },
-                            onPayDue = { quickPayDue = it },
-                            onSeeAllCustomers = {
-                                custFilter = "unpaid"
-                                activeTab = "bulanan"
+                        )
+                    }
+                }
+
+                if ("voucheran" in visitedTabs) {
+                    TabPane(active = activeTab == "voucheran") {
+                        voucher?.let { v ->
+                            VoucherScreen(
+                                data = v,
+                                allAgents = allAgents,
+                                openDeposit = pendingOpenDeposit,
+                                onConsumeOpenDeposit = { pendingOpenDeposit = false },
+                                onAddDeposit = { agId, dt, amt, note ->
+                                    scope.launch {
+                                        runCatching {
+                                            withContext(Dispatchers.IO) {
+                                                bridge.addVoucherDeposit(agId, dt, amt, note)
+                                            }
+                                        }.onSuccess {
+                                            toast("Setoran ${formatRp(amt)} disimpan.")
+                                            reloadAll()
+                                        }.onFailure { toast("Gagal: ${it.message}") }
+                                    }
+                                },
+                                onDeleteDeposit = { id ->
+                                    scope.launch {
+                                        withContext(Dispatchers.IO) { bridge.deleteVoucherDeposit(id) }
+                                        toast("Setoran dihapus.")
+                                        reloadAll()
+                                    }
+                                },
+                                onSaveAgent = { id, name, active, note ->
+                                    scope.launch {
+                                        runCatching {
+                                            withContext(Dispatchers.IO) { bridge.saveAgent(id, name, active, note) }
+                                        }.onSuccess {
+                                            toast("Agen diperbarui.")
+                                            reloadAll(includeStatic = true)
+                                        }.onFailure { toast("Gagal: ${it.message}") }
+                                    }
+                                },
+                            )
+                        }
+                    }
+                }
+
+                if ("aruskas" in visitedTabs) {
+                    TabPane(active = activeTab == "aruskas") {
+                        cashflow?.let { cf ->
+                            ArusKasScreen(
+                                data = cf,
+                                incomeFilter = incomeFilter,
+                                expenseFilter = expenseFilter,
+                                openExpense = pendingOpenExpense,
+                                onConsumeOpenExpense = { pendingOpenExpense = false },
+                                onIncomeFilter = { incomeFilter = it },
+                                onExpenseFilter = { expenseFilter = it },
+                                onAddExpense = { catId, dt, amt, note ->
+                                    scope.launch {
+                                        runCatching {
+                                            withContext(Dispatchers.IO) {
+                                                bridge.addExpense(catId, dt, amt, note)
+                                            }
+                                        }.onSuccess {
+                                            toast("Pengeluaran ${formatRp(amt)} disimpan.")
+                                            reloadAll()
+                                        }.onFailure { toast("Gagal: ${it.message}") }
+                                    }
+                                },
+                                onDeleteExpense = { id ->
+                                    scope.launch {
+                                        withContext(Dispatchers.IO) { bridge.deleteExpense(id) }
+                                        toast("Pengeluaran dihapus.")
+                                        reloadAll()
+                                    }
+                                },
+                                onSaveMonthNote = { note ->
+                                    scope.launch {
+                                        withContext(Dispatchers.IO) { bridge.saveMonthNote(year, month, note) }
+                                        toast("Catatan disimpan.")
+                                        reloadAll()
+                                    }
+                                },
+                            )
+                        }
+                    }
+                }
+
+                if ("settings" in visitedTabs) {
+                    TabPane(active = activeTab == "settings") {
+                        SettingsScreen(
+                            settings = settings,
+                            onBack = { goTab("beranda") },
+                            onSaveSettings = { next ->
+                                settings = next
+                                scope.launch {
+                                    withContext(Dispatchers.IO) {
+                                        bridge.saveSettings(next)
+                                        ReminderScheduler.scheduleDaily(ctx, next.reminderTime, next.reminderH3 || next.reminderH0 || next.reminderH1)
+                                    }
+                                    toast("Pengaturan disimpan.")
+                                }
+                            },
+                            onTestNotification = {
+                                scope.launch {
+                                    val msg = withContext(Dispatchers.IO) { bridge.getDueRemindersSummary() }
+                                    ReminderScheduler.showNotification(
+                                        ctx,
+                                        msg.ifBlank { "Tidak ada tagihan jatuh tempo hari ini." },
+                                    )
+                                    toast("Notifikasi uji dikirim.")
+                                }
                             },
                             onImportExcel = {
                                 importLauncher.launch(arrayOf("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
                             },
-                            reminderTime = settings.reminderTime,
-                        )
-                    }
-
-                    "bulanan" -> BulananScreen(
-                        year = year,
-                        month = month,
-                        customers = customers,
-                        monthlyTotal = cashflow?.monthlyIn ?: 0L,
-                        paidCount = customers.count { it.billStatus == "paid" },
-                        query = custQuery,
-                        statusFilter = custFilter,
-                        onQueryChange = { custQuery = it },
-                        onStatusFilter = { custFilter = it },
-                        onLoadHistory = { cid -> bridge.getCustomerHistory(cid, year) },
-                        onSaveBill = { cid, amt, dt, st, note ->
-                            scope.launch {
-                                withContext(Dispatchers.IO) {
-                                    bridge.saveMonthlyBill(cid, year, month, amt, dt, st, note)
-                                }
-                                toast("Tagihan disimpan.")
-                                reloadAll()
-                            }
-                        },
-                        onAddCustomer = { name, amt, due, st, note ->
-                            scope.launch {
-                                runCatching {
-                                    withContext(Dispatchers.IO) {
-                                        bridge.addCustomer(name, amt, due, st, note)
-                                    }
-                                }.onSuccess {
-                                    toast("Pelanggan $name ditambahkan.")
-                                    reloadAll()
-                                }.onFailure { toast("Gagal: ${it.message}") }
-                            }
-                        },
-                        onUpdateCustomer = { id, name, amt, due, st, note ->
-                            scope.launch {
-                                runCatching {
-                                    withContext(Dispatchers.IO) {
-                                        bridge.updateCustomer(id, name, amt, due, st, note)
-                                    }
-                                }.onSuccess {
-                                    toast("Data $name diperbarui.")
-                                    reloadAll()
-                                }.onFailure { toast("Gagal: ${it.message}") }
-                            }
-                        },
-                    )
-
-                    "voucheran" -> voucher?.let { v ->
-                        VoucherScreen(
-                            data = v,
-                            allAgents = allAgents,
-                            openDeposit = pendingOpenDeposit,
-                            onConsumeOpenDeposit = { pendingOpenDeposit = false },
-                            onAddDeposit = { agId, dt, amt, note ->
-                                scope.launch {
-                                    runCatching {
-                                        withContext(Dispatchers.IO) {
-                                            bridge.addVoucherDeposit(agId, dt, amt, note)
-                                        }
-                                    }.onSuccess {
-                                        toast("Setoran ${formatRp(amt)} disimpan.")
-                                        reloadAll()
-                                    }.onFailure { toast("Gagal: ${it.message}") }
-                                }
+                            onExportExcel = {
+                                exportLauncher.launch("RekapNet_$year.xlsx")
                             },
-                            onDeleteDeposit = { id ->
-                                scope.launch {
-                                    withContext(Dispatchers.IO) { bridge.deleteVoucherDeposit(id) }
-                                    toast("Setoran dihapus.")
-                                    reloadAll()
-                                }
-                            },
-                            onSaveAgent = { id, name, active, note ->
-                                scope.launch {
-                                    runCatching {
-                                        withContext(Dispatchers.IO) { bridge.saveAgent(id, name, active, note) }
-                                    }.onSuccess {
-                                        toast("Agen diperbarui.")
-                                        reloadAll()
-                                    }.onFailure { toast("Gagal: ${it.message}") }
-                                }
+                            onBackupData = {
+                                backupLauncher.launch("RekapNet_Backup_${todayISO()}.db")
                             },
                         )
                     }
-
-                    "aruskas" -> cashflow?.let { cf ->
-                        ArusKasScreen(
-                            data = cf,
-                            incomeFilter = incomeFilter,
-                            expenseFilter = expenseFilter,
-                            openExpense = pendingOpenExpense,
-                            onConsumeOpenExpense = { pendingOpenExpense = false },
-                            onIncomeFilter = { incomeFilter = it },
-                            onExpenseFilter = { expenseFilter = it },
-                            onAddExpense = { catId, dt, amt, note ->
-                                scope.launch {
-                                    runCatching {
-                                        withContext(Dispatchers.IO) {
-                                            bridge.addExpense(catId, dt, amt, note)
-                                        }
-                                    }.onSuccess {
-                                        toast("Pengeluaran ${formatRp(amt)} disimpan.")
-                                        reloadAll()
-                                    }.onFailure { toast("Gagal: ${it.message}") }
-                                }
-                            },
-                            onDeleteExpense = { id ->
-                                scope.launch {
-                                    withContext(Dispatchers.IO) { bridge.deleteExpense(id) }
-                                    toast("Pengeluaran dihapus.")
-                                    reloadAll()
-                                }
-                            },
-                            onSaveMonthNote = { note ->
-                                scope.launch {
-                                    withContext(Dispatchers.IO) { bridge.saveMonthNote(year, month, note) }
-                                    toast("Catatan disimpan.")
-                                    reloadAll()
-                                }
-                            },
-                        )
-                    }
-
-                    "settings" -> SettingsScreen(
-                        settings = settings,
-                        onBack = { activeTab = "beranda" },
-                        onSaveSettings = { next ->
-                            settings = next
-                            scope.launch {
-                                withContext(Dispatchers.IO) {
-                                    bridge.saveSettings(next)
-                                    ReminderScheduler.scheduleDaily(ctx, next.reminderTime, next.reminderH3 || next.reminderH0 || next.reminderH1)
-                                }
-                                toast("Pengaturan disimpan.")
-                            }
-                        },
-                        onTestNotification = {
-                            scope.launch {
-                                val msg = withContext(Dispatchers.IO) { bridge.getDueRemindersSummary() }
-                                ReminderScheduler.showNotification(
-                                    ctx,
-                                    msg.ifBlank { "Tidak ada tagihan jatuh tempo hari ini." },
-                                )
-                                toast("Notifikasi uji dikirim.")
-                            }
-                        },
-                        onImportExcel = {
-                            importLauncher.launch(arrayOf("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
-                        },
-                        onExportExcel = {
-                            exportLauncher.launch("RekapNet_$year.xlsx")
-                        },
-                        onBackupData = {
-                            backupLauncher.launch("RekapNet_Backup_${todayISO()}.db")
-                        },
-                    )
                 }
             }
         }
@@ -888,6 +911,26 @@ private fun PeriodPickerDialog(
             TextButton(onClick = onDismiss) { Text("Tutup", color = c.muted) }
         },
     )
+}
+
+@Composable
+private fun TabPane(active: Boolean, content: @Composable () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .then(
+                if (active) Modifier
+                else Modifier
+                    .layout { measurable, constraints ->
+                        // Keep state and scroll alive while skipping draw and touch hit-testing.
+                        measurable.measure(constraints)
+                        layout(0, 0) {}
+                    }
+                    .clearAndSetSemantics {},
+            ),
+    ) {
+        content()
+    }
 }
 
 @Composable

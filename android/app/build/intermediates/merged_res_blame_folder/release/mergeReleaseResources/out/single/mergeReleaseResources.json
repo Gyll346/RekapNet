@@ -1,0 +1,22 @@
+[
+    {
+        "merged": "com.rekapnet.app-release-43:/mipmap-anydpi-v26_ic_launcher.xml.flat",
+        "source": "com.rekapnet.app-main-44:/mipmap-anydpi-v26/ic_launcher.xml"
+    },
+    {
+        "merged": "com.rekapnet.app-release-43:/mipmap-anydpi-v26_ic_launcher_round.xml.flat",
+        "source": "com.rekapnet.app-main-44:/mipmap-anydpi-v26/ic_launcher_round.xml"
+    },
+    {
+        "merged": "com.rekapnet.app-release-43:/drawable_ic_notif_rekapnet.xml.flat",
+        "source": "com.rekapnet.app-main-44:/drawable/ic_notif_rekapnet.xml"
+    },
+    {
+        "merged": "com.rekapnet.app-release-43:/drawable_ic_launcher_rekapnet.xml.flat",
+        "source": "com.rekapnet.app-main-44:/drawable/ic_launcher_rekapnet.xml"
+    },
+    {
+        "merged": "com.rekapnet.app-release-43:/drawable_ic_launcher_foreground.xml.flat",
+        "source": "com.rekapnet.app-main-44:/drawable/ic_launcher_foreground.xml"
+    }
+]

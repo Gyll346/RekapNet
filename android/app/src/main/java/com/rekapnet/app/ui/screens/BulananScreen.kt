@@ -5,10 +5,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -48,9 +52,8 @@ import com.rekapnet.app.ui.theme.LocalRekapColors
 fun BulananScreen(
     year: Int,
     month: Int,
-    customers: List<CustomerRow>,
+    allCustomers: List<CustomerRow>,
     monthlyTotal: Long,
-    paidCount: Int,
     query: String,
     statusFilter: String,
     onQueryChange: (String) -> Unit,
@@ -64,100 +67,134 @@ fun BulananScreen(
     var editingCustomer by remember { mutableStateOf<CustomerRow?>(null) }
     var showAddDialog by remember { mutableStateOf(false) }
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text("Tagihan Bulanan", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
-                Text(
-                    "Total: ${formatRp(monthlyTotal)} ($paidCount lunas)",
-                    fontSize = 12.sp,
-                    color = c.muted,
-                    style = TnumStyle,
-                )
+    // Instant in-memory filtering (0 ms, no Go IPC call while typing or toggling filters).
+    val filtered = remember(allCustomers, query, statusFilter) {
+        val q = query.trim().lowercase()
+        allCustomers.filter { row ->
+            if (q.isNotEmpty() && !row.name.lowercase().contains(q)) return@filter false
+            when (statusFilter) {
+                "paid" -> row.billStatus == "paid"
+                "unpaid" -> row.billStatus == "overdue" || row.billStatus == "due_today" || row.billStatus == "upcoming" || row.billStatus == "unpaid"
+                "inactive" -> row.billStatus == "inactive" || row.billStatus == "paused"
+                else -> true
             }
-            Button(
-                onClick = { showAddDialog = true },
-                modifier = Modifier.heightIn(min = 44.dp),
-                shape = RoundedCornerShape(10.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = c.primary, contentColor = c.onPrimary),
+        }
+    }
+    val paidCount = remember(allCustomers) { allCustomers.count { it.billStatus == "paid" } }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        item(key = "header") {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("+ Pelanggan", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Tagihan Bulanan", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
+                    Text(
+                        "Total: ${formatRp(monthlyTotal)} ($paidCount lunas)",
+                        fontSize = 12.sp,
+                        color = c.muted,
+                        style = TnumStyle,
+                    )
+                }
+                Button(
+                    onClick = { showAddDialog = true },
+                    modifier = Modifier.heightIn(min = 44.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = c.primary, contentColor = c.onPrimary),
+                ) {
+                    Text("+ Pelanggan", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                }
             }
         }
 
-        OutlinedTextField(
-            value = query,
-            onValueChange = onQueryChange,
-            label = { Text("Cari nama pelanggan") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(10.dp),
-        )
-
-        Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            FilterChipBox("Semua", statusFilter == "") { onStatusFilter("") }
-            FilterChipBox("Lunas", statusFilter == "paid") { onStatusFilter("paid") }
-            FilterChipBox("Belum", statusFilter == "unpaid") { onStatusFilter("unpaid") }
-            FilterChipBox("Nonaktif", statusFilter == "inactive") { onStatusFilter("inactive") }
+        item(key = "search") {
+            OutlinedTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                label = { Text("Cari nama pelanggan") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(10.dp),
+            )
         }
 
-        if (customers.isEmpty()) {
-            CardBox {
-                Text("Tidak ada pelanggan yang cocok dengan filter ini.", fontSize = 13.sp, color = c.muted)
+        item(key = "chips") {
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                FilterChipBox("Semua (${allCustomers.size})", statusFilter == "") { onStatusFilter("") }
+                FilterChipBox("Lunas ($paidCount)", statusFilter == "paid") { onStatusFilter("paid") }
+                FilterChipBox("Belum", statusFilter == "unpaid") { onStatusFilter("unpaid") }
+                FilterChipBox("Nonaktif", statusFilter == "inactive") { onStatusFilter("inactive") }
+            }
+        }
+
+        if (filtered.isEmpty()) {
+            item(key = "empty") {
+                CardBox {
+                    Text("Tidak ada pelanggan yang cocok dengan filter ini.", fontSize = 13.sp, color = c.muted)
+                }
             }
         } else {
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = c.card,
-                border = BorderStroke(1.dp, c.divider),
-            ) {
-                Column {
-                    customers.forEachIndexed { idx, row ->
-                        if (idx > 0) HorizontalDivider(color = c.divider)
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { editingCustomer = row }
-                                .padding(12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                ) {
-                                    Text(
-                                        "${row.sortOrder}. ${row.name}",
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = c.ink,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    StatusChip(row.billStatus)
-                                }
-                                val dueText = if (row.dueDay > 0) "Jatuh tempo tgl ${row.dueDay}" else "Jatuh tempo belum diatur"
-                                val paidText = if (row.paidDate.isNotBlank()) " · Bayar ${formatDateIndo(row.paidDate)}" else ""
-                                Text(dueText + paidText, fontSize = 12.sp, color = c.muted)
-                            }
-                            Column(horizontalAlignment = Alignment.End) {
+            itemsIndexed(
+                items = filtered,
+                key = { _, row -> row.id },
+            ) { idx, row ->
+                val shape = when {
+                    filtered.size == 1 -> RoundedCornerShape(12.dp)
+                    idx == 0 -> RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
+                    idx == filtered.lastIndex -> RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp)
+                    else -> RoundedCornerShape(0.dp)
+                }
+                Surface(
+                    shape = shape,
+                    color = c.card,
+                    border = BorderStroke(1.dp, c.divider),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { editingCustomer = row }
+                            .padding(12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
                                 Text(
-                                    if (row.amount > 0) formatRp(row.amount) else "-",
+                                    "${row.sortOrder}. ${row.name}",
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = c.ink,
-                                    style = TnumStyle,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
-                                Text("Ubah", fontSize = 12.sp, color = c.primarySoftInk, fontWeight = FontWeight.Medium)
+                                StatusChip(row.billStatus)
                             }
+                            val dueText = if (row.dueDay > 0) "Jatuh tempo tgl ${row.dueDay}" else "Jatuh tempo belum diatur"
+                            val paidText = if (row.paidDate.isNotBlank()) " · Bayar ${formatDateIndo(row.paidDate)}" else ""
+                            Text(dueText + paidText, fontSize = 12.sp, color = c.muted)
+                        }
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(
+                                if (row.amount > 0) formatRp(row.amount) else "-",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = c.ink,
+                                style = TnumStyle,
+                            )
+                            Text("Ubah", fontSize = 12.sp, color = c.primarySoftInk, fontWeight = FontWeight.Medium)
                         }
                     }
                 }
@@ -207,13 +244,11 @@ private fun BillEditDialog(
     val c = LocalRekapColors.current
     var modeMaster by remember { mutableStateOf(false) }
 
-    // Bill fields
     var amtText by remember { mutableStateOf((if (customer.amount > 0) customer.amount else customer.defaultAmount).toString()) }
     var paidDate by remember { mutableStateOf(customer.paidDate.ifBlank { todayISO() }) }
     var billStatus by remember { mutableStateOf(if (customer.billStatus == "paid") "paid" else "unpaid") }
     var billNotes by remember { mutableStateOf(customer.billNotes) }
 
-    // Master fields
     var nameText by remember { mutableStateOf(customer.name) }
     var defAmtText by remember { mutableStateOf(customer.defaultAmount.toString()) }
     var dueDayText by remember { mutableStateOf(if (customer.dueDay > 0) customer.dueDay.toString() else "") }

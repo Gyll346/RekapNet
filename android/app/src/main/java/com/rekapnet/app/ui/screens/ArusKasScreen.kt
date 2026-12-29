@@ -7,18 +7,21 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -75,6 +78,15 @@ fun ArusKasScreen(
         }
     }
 
+    // Instant client-side expense group filter (0 ms, no Go IPC round-trip).
+    val filteredGroups = remember(data.groups, expenseFilter) {
+        when (expenseFilter) {
+            "operasional" -> data.groups.filter { it.groupType == "operasional" }
+            "rumah" -> data.groups.filter { it.groupType != "operasional" }
+            else -> data.groups
+        }
+    }
+
     val totalExpenseAll = data.expenseOps + data.expenseHome + data.expenseOther
     val income = when (incomeFilter) {
         "bulanan" -> data.monthlyIn
@@ -84,168 +96,169 @@ fun ArusKasScreen(
     val expenseForNet = if (incomeFilter == "voucheran") 0L else totalExpenseAll
     val net = income - expenseForNet
     val maxBar = maxOf(income, expenseForNet, 1L)
-    val filteredSum = data.groups.sumOf { it.total }
+    val filteredSum = remember(filteredGroups) { filteredGroups.sumOf { it.total } }
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column {
-                Text("Arus Kas · ${monthNameShort(data.month)} ${data.year}", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
-                Text("Gabungan Bulanan & Voucher", fontSize = 12.sp, color = c.muted)
-            }
-            OutlinedButton(
-                onClick = { showAddExpense = true },
-                modifier = Modifier.heightIn(min = 44.dp),
-                shape = RoundedCornerShape(10.dp),
-                border = BorderStroke(1.dp, c.controlBorder),
-            ) {
-                Text("+ Keluar", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
-            }
-        }
-
-        SegmentedBar(
-            options = listOf("semua" to "Semua", "bulanan" to "Bulanan", "voucheran" to "Voucher"),
-            selected = incomeFilter,
-            onSelect = onIncomeFilter,
-        )
-
-        CardBox {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Pemasukan", fontSize = 12.sp, color = c.muted)
-                        Text(formatRp(income), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = c.primarySoftInk, style = TnumStyle)
-                    }
-                    Box(modifier = Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)).background(c.cardSubtle)) {
-                        Box(modifier = Modifier.fillMaxWidth((income.toFloat() / maxBar).coerceIn(0f, 1f)).height(10.dp).clip(RoundedCornerShape(5.dp)).background(c.primary))
-                    }
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Pengeluaran", fontSize = 12.sp, color = c.muted)
-                        Text(formatRp(expenseForNet), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = c.accentSoftInk, style = TnumStyle)
-                    }
-                    Box(modifier = Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)).background(c.cardSubtle)) {
-                        Box(modifier = Modifier.fillMaxWidth((expenseForNet.toFloat() / maxBar).coerceIn(0f, 1f)).height(10.dp).clip(RoundedCornerShape(5.dp)).background(c.accent))
-                    }
-                }
-                DashedDivider()
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("Netto", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = c.muted)
-                    Text(
-                        formatRp(net),
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (net < 0) c.accentSoftInk else c.ink,
-                        style = TnumStyle,
-                    )
-                }
-            }
-        }
-
-        // Month Note Card (preserves Excel notes like "token citra 450")
-        CardBox {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item(key = "header") {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                    Text("Catatan bulan ${monthNameFull(data.month)}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = c.muted)
+                Column {
+                    Text("Arus Kas · ${monthNameShort(data.month)} ${data.year}", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
+                    Text("Gabungan Bulanan & Voucher", fontSize = 12.sp, color = c.muted)
+                }
+                OutlinedButton(
+                    onClick = { showAddExpense = true },
+                    modifier = Modifier.heightIn(min = 44.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, c.controlBorder),
+                ) {
+                    Text("+ Keluar", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
+                }
+            }
+        }
+
+        item(key = "inc_filter") {
+            SegmentedBar(
+                options = listOf("semua" to "Semua", "bulanan" to "Bulanan", "voucheran" to "Voucher"),
+                selected = incomeFilter,
+                onSelect = onIncomeFilter,
+            )
+        }
+
+        item(key = "bars") {
+            CardBox {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("Pemasukan", fontSize = 12.sp, color = c.muted)
+                            Text(formatRp(income), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = c.primarySoftInk, style = TnumStyle)
+                        }
+                        Box(modifier = Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)).background(c.cardSubtle)) {
+                            Box(modifier = Modifier.fillMaxWidth((income.toFloat() / maxBar).coerceIn(0f, 1f)).height(10.dp).clip(RoundedCornerShape(5.dp)).background(c.primary))
+                        }
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("Pengeluaran", fontSize = 12.sp, color = c.muted)
+                            Text(formatRp(expenseForNet), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = c.accentSoftInk, style = TnumStyle)
+                        }
+                        Box(modifier = Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)).background(c.cardSubtle)) {
+                            Box(modifier = Modifier.fillMaxWidth((expenseForNet.toFloat() / maxBar).coerceIn(0f, 1f)).height(10.dp).clip(RoundedCornerShape(5.dp)).background(c.accent))
+                        }
+                    }
+                    DashedDivider()
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text("Netto", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = c.muted)
+                        Text(formatRp(net), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = if (net < 0) c.accentSoftInk else c.ink, style = TnumStyle)
+                    }
+                }
+            }
+        }
+
+        item(key = "note") {
+            CardBox {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                        Text("Catatan bulan ${monthNameFull(data.month)}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = c.muted)
+                        Text(data.monthNote.ifBlank { "Belum ada catatan" }, fontSize = 13.sp, color = if (data.monthNote.isBlank()) c.muted else c.ink)
+                    }
+                    TextButton(onClick = { showEditNote = true }) {
+                        Text("Ubah", color = c.primarySoftInk, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        }
+
+        item(key = "exp_header") {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("Rincian Pengeluaran", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
+                    Text(formatRp(filteredSum), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = c.muted, style = TnumStyle)
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    FilterChipBox("Semua", expenseFilter == "semua") { onExpenseFilter("semua") }
+                    FilterChipBox("Operasional WiFi", expenseFilter == "operasional") { onExpenseFilter("operasional") }
+                    FilterChipBox("Rumah & Utilitas", expenseFilter == "rumah") { onExpenseFilter("rumah") }
+                }
+            }
+        }
+
+        if (filteredGroups.isEmpty()) {
+            item(key = "empty_exp") {
+                CardBox {
                     Text(
-                        data.monthNote.ifBlank { "Belum ada catatan" },
+                        "Belum ada pengeluaran tercatat untuk ${monthNameFull(data.month)} ${data.year}. Tekan + Keluar untuk mencatat item baru.",
                         fontSize = 13.sp,
-                        color = if (data.monthNote.isBlank()) c.muted else c.ink,
+                        color = c.muted,
                     )
                 }
-                TextButton(onClick = { showEditNote = true }) {
-                    Text("Ubah", color = c.primarySoftInk, fontWeight = FontWeight.SemiBold)
-                }
-            }
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text("Rincian Pengeluaran", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
-            Text(formatRp(filteredSum), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = c.muted, style = TnumStyle)
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            FilterChipBox("Semua", expenseFilter == "semua") { onExpenseFilter("semua") }
-            FilterChipBox("Operasional WiFi", expenseFilter == "operasional") { onExpenseFilter("operasional") }
-            FilterChipBox("Rumah & Utilitas", expenseFilter == "rumah") { onExpenseFilter("rumah") }
-        }
-
-        if (data.groups.isEmpty()) {
-            CardBox {
-                Text(
-                    "Belum ada pengeluaran tercatat untuk ${monthNameFull(data.month)} ${data.year}. Tekan + Keluar untuk mencatat item baru.",
-                    fontSize = 13.sp,
-                    color = c.muted,
-                )
             }
         } else {
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = c.card,
-                border = BorderStroke(1.dp, c.divider),
-            ) {
-                Column {
-                    data.groups.forEachIndexed { idx, g ->
-                        if (idx > 0) HorizontalDivider(color = c.divider)
-                        val expanded = expandedCatId == g.categoryId
-                        val grpLabel = if (g.groupType == "operasional") "Operasional" else "Rumah"
-                        Column {
-                            Row(
+            itemsIndexed(filteredGroups, key = { _, g -> g.categoryId }) { idx, g ->
+                val shape = when {
+                    filteredGroups.size == 1 -> RoundedCornerShape(12.dp)
+                    idx == 0 -> RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
+                    idx == filteredGroups.lastIndex -> RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp)
+                    else -> RoundedCornerShape(0.dp)
+                }
+                val expanded = expandedCatId == g.categoryId
+                val grpLabel = if (g.groupType == "operasional") "Operasional" else "Rumah"
+                Surface(shape = shape, color = c.card, border = BorderStroke(1.dp, c.divider)) {
+                    Column {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { expandedCatId = if (expanded) null else g.categoryId }
+                                .padding(12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(g.categoryName, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
+                                Text(
+                                    "$grpLabel · ${g.items.size} item" + if (expanded) " (tutup)" else " (lihat rincian)",
+                                    fontSize = 12.sp,
+                                    color = c.muted,
+                                )
+                            }
+                            Text(formatRp(g.total), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.ink, style = TnumStyle)
+                        }
+                        if (expanded) {
+                            Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable { expandedCatId = if (expanded) null else g.categoryId }
-                                    .padding(12.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
+                                    .background(c.canvas)
+                                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(g.categoryName, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
-                                    Text(
-                                        "$grpLabel · ${g.items.size} item" + if (expanded) " (tutup)" else " (lihat rincian)",
-                                        fontSize = 12.sp,
-                                        color = c.muted,
-                                    )
-                                }
-                                Text(formatRp(g.total), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.ink, style = TnumStyle)
-                            }
-                            if (expanded) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .background(c.canvas)
-                                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                                ) {
-                                    g.items.forEach { it ->
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            Column(modifier = Modifier.weight(1f)) {
-                                                Text(it.notes.ifBlank { "Tanpa keterangan" }, fontSize = 12.sp, color = c.ink)
-                                                Text(formatDateIndo(it.date), fontSize = 12.sp, color = c.muted)
-                                            }
-                                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                                Text(formatRp(it.amount), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = c.ink, style = TnumStyle)
-                                                TextButton(onClick = { onDeleteExpense(it.id) }) {
-                                                    Text("Hapus", fontSize = 12.sp, color = c.accentSoftInk)
-                                                }
+                                g.items.forEach { it ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(it.notes.ifBlank { "Tanpa keterangan" }, fontSize = 12.sp, color = c.ink)
+                                            Text(formatDateIndo(it.date), fontSize = 12.sp, color = c.muted)
+                                        }
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Text(formatRp(it.amount), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = c.ink, style = TnumStyle)
+                                            TextButton(onClick = { onDeleteExpense(it.id) }) {
+                                                Text("Hapus", fontSize = 12.sp, color = c.accentSoftInk)
                                             }
                                         }
                                     }
@@ -327,27 +340,9 @@ private fun AddExpenseDialog(
                         }
                     }
                 }
-                OutlinedTextField(
-                    value = amtText,
-                    onValueChange = { amtText = it.filter(Char::isDigit) },
-                    label = { Text("Nominal (Rp)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    value = dateISO,
-                    onValueChange = { dateISO = it },
-                    label = { Text("Tanggal (YYYY-MM-DD)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    value = notes,
-                    onValueChange = { notes = it },
-                    label = { Text("Catatan (mis. token modem)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                OutlinedTextField(value = amtText, onValueChange = { amtText = it.filter(Char::isDigit) }, label = { Text("Nominal (Rp)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = dateISO, onValueChange = { dateISO = it }, label = { Text("Tanggal (YYYY-MM-DD)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = notes, onValueChange = { notes = it }, label = { Text("Catatan (mis. token modem)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             }
         },
         confirmButton = {

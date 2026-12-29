@@ -1,0 +1,47 @@
+com.rekapnet.app-ui-util-release-0 C:\Users\dell\.gradle\caches\8.14.3\transforms\124a92846cb781d88e1722f1a23d66d0\transformed\ui-util-release\res
+com.rekapnet.app-foundation-release-1 C:\Users\dell\.gradle\caches\8.14.3\transforms\152d440dda80338a4c2bdf06c0bd78bd\transformed\foundation-release\res
+com.rekapnet.app-lifecycle-runtime-ktx-release-2 C:\Users\dell\.gradle\caches\8.14.3\transforms\245f9198f9391869fe40ac0406c4a6e8\transformed\lifecycle-runtime-ktx-release\res
+com.rekapnet.app-customview-poolingcontainer-1.0.0-3 C:\Users\dell\.gradle\caches\8.14.3\transforms\274a63bf2e667e922b2bed67ec84cb4c\transformed\customview-poolingcontainer-1.0.0\res
+com.rekapnet.app-lifecycle-viewmodel-savedstate-2.8.7-4 C:\Users\dell\.gradle\caches\8.14.3\transforms\2bf93f0caaf0dbce19216c1296516ce7\transformed\lifecycle-viewmodel-savedstate-2.8.7\res
+com.rekapnet.app-startup-runtime-1.1.1-5 C:\Users\dell\.gradle\caches\8.14.3\transforms\3b6f9da330f57958d976dbe4086041fc\transformed\startup-runtime-1.1.1\res
+com.rekapnet.app-lifecycle-viewmodel-ktx-2.8.7-6 C:\Users\dell\.gradle\caches\8.14.3\transforms\3e60e6956cc352f23e54931971510d99\transformed\lifecycle-viewmodel-ktx-2.8.7\res
+com.rekapnet.app-activity-compose-1.10.1-7 C:\Users\dell\.gradle\caches\8.14.3\transforms\3ec13120d99b9125d36249a55fc74290\transformed\activity-compose-1.10.1\res
+com.rekapnet.app-core-1.16.0-8 C:\Users\dell\.gradle\caches\8.14.3\transforms\451d2af83d2e41f902b1bd865a7c4593\transformed\core-1.16.0\res
+com.rekapnet.app-core-ktx-1.16.0-9 C:\Users\dell\.gradle\caches\8.14.3\transforms\4a13ccfc49474965ca049b2862a31821\transformed\core-ktx-1.16.0\res
+com.rekapnet.app-activity-1.10.1-10 C:\Users\dell\.gradle\caches\8.14.3\transforms\4c195830cdec8756992cd28054d5428c\transformed\activity-1.10.1\res
+com.rekapnet.app-lifecycle-viewmodel-release-11 C:\Users\dell\.gradle\caches\8.14.3\transforms\58c429cecfea6919181f4f741347572c\transformed\lifecycle-viewmodel-release\res
+com.rekapnet.app-ui-release-12 C:\Users\dell\.gradle\caches\8.14.3\transforms\5a4f41bcdeeda9bbc9553370ced437a1\transformed\ui-release\res
+com.rekapnet.app-graphics-path-1.0.1-13 C:\Users\dell\.gradle\caches\8.14.3\transforms\62f751511ad919b39de0f813194a63c4\transformed\graphics-path-1.0.1\res
+com.rekapnet.app-savedstate-1.2.1-14 C:\Users\dell\.gradle\caches\8.14.3\transforms\69969df5e2fe427c060b732a6b452388\transformed\savedstate-1.2.1\res
+com.rekapnet.app-lifecycle-livedata-core-2.8.7-15 C:\Users\dell\.gradle\caches\8.14.3\transforms\72b5fe65f5c22cdc52577a2591239309\transformed\lifecycle-livedata-core-2.8.7\res
+com.rekapnet.app-foundation-layout-release-16 C:\Users\dell\.gradle\caches\8.14.3\transforms\75f3e02830490cf8442d20e1730c3412\transformed\foundation-layout-release\res
+com.rekapnet.app-animation-core-release-17 C:\Users\dell\.gradle\caches\8.14.3\transforms\7d30d17e962105ab7abf95e5db2b311f\transformed\animation-core-release\res
+com.rekapnet.app-material-icons-core-release-18 C:\Users\dell\.gradle\caches\8.14.3\transforms\858bac54a016c80bc24a268b4f071d41\transformed\material-icons-core-release\res
+com.rekapnet.app-tracing-1.2.0-19 C:\Users\dell\.gradle\caches\8.14.3\transforms\8a249db7218d439277246e08d8b7a009\transformed\tracing-1.2.0\res
+com.rekapnet.app-runtime-release-20 C:\Users\dell\.gradle\caches\8.14.3\transforms\8e3bb3ada8392f476e3c930ab7b68039\transformed\runtime-release\res
+com.rekapnet.app-activity-ktx-1.10.1-21 C:\Users\dell\.gradle\caches\8.14.3\transforms\8e8964c95591f2e0d31deb74617de396\transformed\activity-ktx-1.10.1\res
+com.rekapnet.app-material-ripple-release-22 C:\Users\dell\.gradle\caches\8.14.3\transforms\8faad976a73a8b02f2513fdc53bc6f60\transformed\material-ripple-release\res
+com.rekapnet.app-ui-unit-release-23 C:\Users\dell\.gradle\caches\8.14.3\transforms\92680f0c6463c91818e30ff44cc97824\transformed\ui-unit-release\res
+com.rekapnet.app-runtime-saveable-release-24 C:\Users\dell\.gradle\caches\8.14.3\transforms\9962aab94f4c104c1ebef3fc32d28b01\transformed\runtime-saveable-release\res
+com.rekapnet.app-core-viewtree-1.0.0-25 C:\Users\dell\.gradle\caches\8.14.3\transforms\a27f1c504cfd2efaf05734e39b8839d5\transformed\core-viewtree-1.0.0\res
+com.rekapnet.app-annotation-experimental-1.4.1-26 C:\Users\dell\.gradle\caches\8.14.3\transforms\a33127ed9764b5ce44c03ef0021886fc\transformed\annotation-experimental-1.4.1\res
+com.rekapnet.app-animation-release-27 C:\Users\dell\.gradle\caches\8.14.3\transforms\ade3bf9e3fbe6c09be723be167471218\transformed\animation-release\res
+com.rekapnet.app-ui-geometry-release-28 C:\Users\dell\.gradle\caches\8.14.3\transforms\b1631c93b6047326d26a3c053ea944d4\transformed\ui-geometry-release\res
+com.rekapnet.app-material3-release-29 C:\Users\dell\.gradle\caches\8.14.3\transforms\ba1ba35c30550987c751c0e7d029d29a\transformed\material3-release\res
+com.rekapnet.app-core-runtime-2.2.0-30 C:\Users\dell\.gradle\caches\8.14.3\transforms\c31e05e2a04b1675db17e04217ef4af2\transformed\core-runtime-2.2.0\res
+com.rekapnet.app-emoji2-1.4.0-31 C:\Users\dell\.gradle\caches\8.14.3\transforms\c3329946bcf389f14140f0547185117d\transformed\emoji2-1.4.0\res
+com.rekapnet.app-savedstate-ktx-1.2.1-32 C:\Users\dell\.gradle\caches\8.14.3\transforms\c3bfa2e12978b257dd43b82ff93d9f08\transformed\savedstate-ktx-1.2.1\res
+com.rekapnet.app-ui-text-release-33 C:\Users\dell\.gradle\caches\8.14.3\transforms\c4cc3c73241304c6523de34e20dc21d8\transformed\ui-text-release\res
+com.rekapnet.app-ui-graphics-release-34 C:\Users\dell\.gradle\caches\8.14.3\transforms\cd2f3d4ec635a5eb5460e82d111c07db\transformed\ui-graphics-release\res
+com.rekapnet.app-lifecycle-runtime-release-35 C:\Users\dell\.gradle\caches\8.14.3\transforms\cdb4a40a0e88ed29b05f611f67c35599\transformed\lifecycle-runtime-release\res
+com.rekapnet.app-lifecycle-runtime-compose-release-36 C:\Users\dell\.gradle\caches\8.14.3\transforms\d7343f5c4cc96ff2eaed53ba879804ba\transformed\lifecycle-runtime-compose-release\res
+com.rekapnet.app-lifecycle-process-2.8.7-37 C:\Users\dell\.gradle\caches\8.14.3\transforms\db3d136ec6970febffc9d987ef6437a6\transformed\lifecycle-process-2.8.7\res
+com.rekapnet.app-profileinstaller-1.4.0-38 C:\Users\dell\.gradle\caches\8.14.3\transforms\fce8a35f0fc9641cbf6d09c6e927d99b\transformed\profileinstaller-1.4.0\res
+com.rekapnet.app-pngs-39 C:\Users\dell\Documents\Manggang Ragyl Alfari\Project Web dan Aplikasi\belajar golang\Project WiFi\android\app\build\generated\res\pngs\release
+com.rekapnet.app-resValues-40 C:\Users\dell\Documents\Manggang Ragyl Alfari\Project Web dan Aplikasi\belajar golang\Project WiFi\android\app\build\generated\res\resValues\release
+com.rekapnet.app-updated_navigation_xml-41 C:\Users\dell\Documents\Manggang Ragyl Alfari\Project Web dan Aplikasi\belajar golang\Project WiFi\android\app\build\generated\updated_navigation_xml\release
+com.rekapnet.app-packageReleaseResources-42 C:\Users\dell\Documents\Manggang Ragyl Alfari\Project Web dan Aplikasi\belajar golang\Project WiFi\android\app\build\intermediates\incremental\release\packageReleaseResources\merged.dir
+com.rekapnet.app-packageReleaseResources-43 C:\Users\dell\Documents\Manggang Ragyl Alfari\Project Web dan Aplikasi\belajar golang\Project WiFi\android\app\build\intermediates\incremental\release\packageReleaseResources\stripped.dir
+com.rekapnet.app-release-44 C:\Users\dell\Documents\Manggang Ragyl Alfari\Project Web dan Aplikasi\belajar golang\Project WiFi\android\app\build\intermediates\merged_res\release\mergeReleaseResources
+com.rekapnet.app-main-45 C:\Users\dell\Documents\Manggang Ragyl Alfari\Project Web dan Aplikasi\belajar golang\Project WiFi\android\app\src\main\res
+com.rekapnet.app-release-46 C:\Users\dell\Documents\Manggang Ragyl Alfari\Project Web dan Aplikasi\belajar golang\Project WiFi\android\app\src\release\res

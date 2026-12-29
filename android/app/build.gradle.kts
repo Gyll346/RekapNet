@@ -12,8 +12,8 @@ android {
         applicationId = "com.rekapnet.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
 
         ndk {
             abiFilters += listOf("arm64-v8a")
@@ -23,6 +23,9 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
+            isShrinkResources = false
+            // Signed with debug keystore so users can overwrite-install over v1.0.0 seamlessly.
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 

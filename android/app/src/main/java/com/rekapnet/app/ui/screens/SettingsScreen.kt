@@ -3,9 +3,12 @@ package com.rekapnet.app.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -41,7 +44,12 @@ fun SettingsScreen(
     val c = LocalRekapColors.current
     var timeText by remember(settings.reminderTime) { mutableStateOf(settings.reminderTime) }
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item(key = "hdr") {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -56,8 +64,10 @@ fun SettingsScreen(
             }
             Text("Pengaturan & Data", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
         }
+        }
 
         // Pengingat Jatuh Tempo
+        item(key = "rem") {
         CardBox {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Pengingat Jatuh Tempo", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
@@ -119,8 +129,10 @@ fun SettingsScreen(
                 }
             }
         }
+        }
 
         // Tema Tampilan
+        item(key = "theme") {
         CardBox {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -148,8 +160,10 @@ fun SettingsScreen(
                 }
             }
         }
+        }
 
         // Data & Cadangan
+        item(key = "data") {
         CardBox {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Data & Cadangan", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
@@ -179,6 +193,7 @@ fun SettingsScreen(
                     Text("Cadangkan data aplikasi", color = c.ink, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                 }
             }
+        }
         }
     }
 }

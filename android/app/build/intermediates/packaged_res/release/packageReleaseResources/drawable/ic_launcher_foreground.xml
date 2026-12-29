@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Concept 3: Buku Kas & Grafik Rekap (safe within circular mask 34..74, 31..77) -->
+    <!-- Warm off-white ledger book cover -->
+    <path
+        android:fillColor="#F6F5F1"
+        android:pathData="M37,31h33a4,4 0 0,1 4,4v38a4,4 0 0,1 -4,4H37a3,3 0 0,1 -3,-3V34a3,3 0 0,1 3,-3z" />
+    <!-- Spine groove notches (top notch, tall middle slot, bottom notch) -->
+    <path
+        android:fillColor="#0F5C4D"
+        android:pathData="M38.5,31h2v2.2h-2zM38.5,35.4h2v37.2h-2zM38.5,74.8h2V77h-2z" />
+    <!-- Three ascending bars: two deep pine, tallest burnt terracotta -->
+    <path
+        android:fillColor="#0F5C4D"
+        android:pathData="M45,56h6.2v12H45zM54.4,48h6.2v20h-6.2z" />
+    <path
+        android:fillColor="#B84A27"
+        android:pathData="M63.8,39h6.2v29h-6.2z" />
+</vector>
