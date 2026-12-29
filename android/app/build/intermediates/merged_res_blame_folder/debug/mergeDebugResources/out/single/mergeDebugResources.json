@@ -1,0 +1,26 @@
+[
+    {
+        "merged": "C:\\Users\\dell\\.gradle\\daemon\\8.14.3\\com.rekapnet.app-debug-43:\\drawable_ic_notif_rekapnet.xml.flat",
+        "source": "C:\\Users\\dell\\.gradle\\daemon\\8.14.3\\com.rekapnet.app-main-45:\\drawable\\ic_notif_rekapnet.xml"
+    },
+    {
+        "merged": "com.rekapnet.app-debug-43:/drawable_ic_launcher_rekapnet.xml.flat",
+        "source": "com.rekapnet.app-main-45:/drawable/ic_launcher_rekapnet.xml"
+    },
+    {
+        "merged": "C:\\Users\\dell\\.gradle\\daemon\\8.14.3\\com.rekapnet.app-debug-43:\\drawable_ic_launcher_rekapnet.xml.flat",
+        "source": "C:\\Users\\dell\\.gradle\\daemon\\8.14.3\\com.rekapnet.app-main-45:\\drawable\\ic_launcher_rekapnet.xml"
+    },
+    {
+        "merged": "com.rekapnet.app-debug-43:/mipmap-anydpi-v26_ic_launcher.xml.flat",
+        "source": "com.rekapnet.app-main-45:/mipmap-anydpi-v26/ic_launcher.xml"
+    },
+    {
+        "merged": "com.rekapnet.app-debug-43:/drawable_ic_launcher_foreground.xml.flat",
+        "source": "com.rekapnet.app-main-45:/drawable/ic_launcher_foreground.xml"
+    },
+    {
+        "merged": "com.rekapnet.app-debug-43:/mipmap-anydpi-v26_ic_launcher_round.xml.flat",
+        "source": "com.rekapnet.app-main-45:/mipmap-anydpi-v26/ic_launcher_round.xml"
+    }
+]

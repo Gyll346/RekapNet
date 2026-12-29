@@ -1,0 +1,500 @@
+package com.rekapnet.app.ui.screens
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.rekapnet.app.data.AgentSummary
+import com.rekapnet.app.data.VoucherOverview
+import com.rekapnet.app.ui.components.CardBox
+import com.rekapnet.app.ui.components.DashedDivider
+import com.rekapnet.app.ui.components.FilterChipBox
+import com.rekapnet.app.ui.components.SegmentedBar
+import com.rekapnet.app.ui.components.TnumStyle
+import com.rekapnet.app.ui.components.formatDateIndo
+import com.rekapnet.app.ui.components.formatRp
+import com.rekapnet.app.ui.components.monthNameFull
+import com.rekapnet.app.ui.components.monthNameShort
+import com.rekapnet.app.ui.components.todayISO
+import com.rekapnet.app.ui.theme.LocalRekapColors
+
+@Composable
+fun VoucherScreen(
+    data: VoucherOverview,
+    allAgents: List<AgentSummary>,
+    openDeposit: Boolean,
+    onConsumeOpenDeposit: () -> Unit,
+    onAddDeposit: (agentId: Long, dateISO: String, amount: Long, notes: String) -> Unit,
+    onDeleteDeposit: (id: Long) -> Unit,
+    onSaveAgent: (id: Long, name: String, isActive: Boolean, notes: String) -> Unit,
+) {
+    val c = LocalRekapColors.current
+    var subTab by remember { mutableStateOf("agen") }
+    var selectedChartMonth by remember { mutableIntStateOf(data.month) }
+    var showAddDeposit by remember { mutableStateOf(false) }
+    var showManageAgents by remember { mutableStateOf(false) }
+
+    LaunchedEffect(openDeposit) {
+        if (openDeposit) {
+            showAddDeposit = true
+            onConsumeOpenDeposit()
+        }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        CardBox {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Total Voucher · ${monthNameFull(data.month)} ${data.year}", fontSize = 12.sp, color = c.muted)
+                    Text(
+                        formatRp(data.monthTotal),
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = c.ink,
+                        style = TnumStyle,
+                    )
+                    Text("${data.depositDays} tanggal setor", fontSize = 12.sp, color = c.muted)
+                }
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Button(
+                        onClick = { showAddDeposit = true },
+                        modifier = Modifier.heightIn(min = 44.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = c.primary, contentColor = c.onPrimary),
+                    ) {
+                        Text("+ Setoran", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                    Text(
+                        text = "Kelola agen",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = c.primarySoftInk,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .clickable { showManageAgents = true }
+                            .padding(horizontal = 6.dp, vertical = 4.dp),
+                    )
+                }
+            }
+        }
+
+        SegmentedBar(
+            options = listOf("agen" to "Per Agen", "riwayat" to "Riwayat", "tahun" to "Rekap ${data.year}"),
+            selected = subTab,
+            onSelect = { subTab = it },
+        )
+
+        when (subTab) {
+            "agen" -> {
+                if (data.agents.isEmpty()) {
+                    CardBox {
+                        Text("Belum ada agen voucher. Pilih Kelola agen untuk menambahkan.", fontSize = 13.sp, color = c.muted)
+                    }
+                } else {
+                    val maxTotal = (data.agents.maxOfOrNull { it.total } ?: 1L).coerceAtLeast(1L)
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = c.card,
+                        border = BorderStroke(1.dp, c.divider),
+                    ) {
+                        Column {
+                            data.agents.forEachIndexed { idx, ag ->
+                                if (idx > 0) HorizontalDivider(color = c.divider)
+                                val displayName = if (ag.name.isBlank()) "-" else ag.name
+                                Column(
+                                    modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(displayName, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
+                                            if (ag.name.isBlank() && ag.notes.isNotBlank()) {
+                                                Text(ag.notes, fontSize = 12.sp, color = c.muted)
+                                            }
+                                        }
+                                        Text(
+                                            formatRp(ag.total),
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = c.ink,
+                                            style = TnumStyle,
+                                        )
+                                    }
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .height(8.dp)
+                                                .clip(RoundedCornerShape(4.dp))
+                                                .background(c.cardSubtle),
+                                        ) {
+                                            val frac = ag.total.toFloat() / maxTotal.toFloat()
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxWidth(frac.coerceIn(0f, 1f))
+                                                    .height(8.dp)
+                                                    .clip(RoundedCornerShape(4.dp))
+                                                    .background(c.primary),
+                                            )
+                                        }
+                                        Text("${ag.count}x setor", fontSize = 12.sp, color = c.muted)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            "riwayat" -> {
+                if (data.deposits.isEmpty()) {
+                    CardBox {
+                        Text("Belum ada setoran voucher pada bulan ${monthNameFull(data.month)} ${data.year}.", fontSize = 13.sp, color = c.muted)
+                    }
+                } else {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = c.card,
+                        border = BorderStroke(1.dp, c.divider),
+                    ) {
+                        Column {
+                            data.deposits.forEachIndexed { idx, d ->
+                                if (idx > 0) HorizontalDivider(color = c.divider)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            d.agentName.ifBlank { "-" },
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = c.ink,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        Text(
+                                            formatDateIndo(d.date) + if (d.notes.isNotBlank()) " · ${d.notes}" else "",
+                                            fontSize = 12.sp,
+                                            color = c.muted,
+                                        )
+                                    }
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Text(
+                                            formatRp(d.amount),
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = c.primarySoftInk,
+                                            style = TnumStyle,
+                                        )
+                                        TextButton(onClick = { onDeleteDeposit(d.id) }) {
+                                            Text("Hapus", fontSize = 12.sp, color = c.accentSoftInk)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            else -> {
+                val maxVal = (data.monthlyChart.maxOfOrNull { it.total } ?: 1L).coerceAtLeast(1L)
+                val selectedItem = data.monthlyChart.find { it.month == selectedChartMonth }
+                    ?: data.monthlyChart.lastOrNull()
+                CardBox {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column {
+                            Text("Setoran voucher per bulan tahun ${data.year}", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
+                            Text("Total setahun: ${formatRp(data.yearTotal)}", fontSize = 12.sp, color = c.muted, style = TnumStyle)
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth().height(140.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.Bottom,
+                        ) {
+                            data.monthlyChart.forEach { item ->
+                                val active = item.month == selectedChartMonth
+                                val barFrac = (item.total.toFloat() / maxVal.toFloat()).coerceIn(0f, 1f)
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clickable { selectedChartMonth = item.month },
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Bottom,
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height((108f * barFrac).coerceAtLeast(if (item.total > 0) 6f else 2f).dp)
+                                            .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
+                                            .background(if (active) c.accent else c.primary),
+                                    )
+                                    Text(
+                                        text = monthNameShort(item.month).take(1),
+                                        fontSize = 12.sp,
+                                        fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+                                        color = if (active) c.ink else c.muted,
+                                    )
+                                }
+                            }
+                        }
+                        DashedDivider()
+                        if (selectedItem != null) {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(
+                                    "${monthNameFull(selectedItem.month)} ${data.year}",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = c.ink,
+                                )
+                                Text(
+                                    formatRp(selectedItem.total),
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = c.ink,
+                                    style = TnumStyle,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showAddDeposit) {
+        AddDepositDialog(
+            agents = allAgents.filter { it.isActive }.ifEmpty { allAgents },
+            onDismiss = { showAddDeposit = false },
+            onSave = { agId, dt, amt, note ->
+                onAddDeposit(agId, dt, amt, note)
+                showAddDeposit = false
+            },
+        )
+    }
+
+    if (showManageAgents) {
+        ManageAgentsDialog(
+            agents = allAgents,
+            onDismiss = { showManageAgents = false },
+            onSaveAgent = onSaveAgent,
+        )
+    }
+}
+
+@Composable
+private fun AddDepositDialog(
+    agents: List<AgentSummary>,
+    onDismiss: () -> Unit,
+    onSave: (Long, String, Long, String) -> Unit,
+) {
+    val c = LocalRekapColors.current
+    var selectedAgentId by remember { mutableStateOf(agents.firstOrNull()?.id ?: 0L) }
+    var dateISO by remember { mutableStateOf(todayISO()) }
+    var amtText by remember { mutableStateOf("80000") }
+    var notes by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = c.card,
+        title = { Text("Tambah Setoran Voucher", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = c.ink) },
+        text = {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (agents.isEmpty()) {
+                    Text("Tambahkan agen dulu melalui menu Kelola agen.", fontSize = 13.sp, color = c.muted)
+                } else {
+                    Text("Pilih agen", fontSize = 12.sp, color = c.muted)
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        agents.chunked(3).forEach { row ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                row.forEach { ag ->
+                                    FilterChipBox(ag.name.ifBlank { "-" }, selectedAgentId == ag.id) {
+                                        selectedAgentId = ag.id
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChipBox("Rp40.000", amtText == "40000") { amtText = "40000" }
+                        FilterChipBox("Rp80.000", amtText == "80000") { amtText = "80000" }
+                    }
+                    OutlinedTextField(
+                        value = amtText,
+                        onValueChange = { amtText = it.filter(Char::isDigit) },
+                        label = { Text("Nominal (Rp)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = dateISO,
+                        onValueChange = { dateISO = it },
+                        label = { Text("Tanggal setor (YYYY-MM-DD)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = notes,
+                        onValueChange = { notes = it },
+                        label = { Text("Catatan (opsional)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                enabled = selectedAgentId > 0L && (amtText.toLongOrNull() ?: 0L) > 0L,
+                onClick = { onSave(selectedAgentId, dateISO.trim(), amtText.toLongOrNull() ?: 0L, notes) },
+                colors = ButtonDefaults.buttonColors(containerColor = c.primary, contentColor = c.onPrimary),
+            ) { Text("Simpan") }
+        },
+        dismissButton = {
+            OutlinedButton(onClick = onDismiss) { Text("Batal", color = c.ink) }
+        },
+    )
+}
+
+@Composable
+private fun ManageAgentsDialog(
+    agents: List<AgentSummary>,
+    onDismiss: () -> Unit,
+    onSaveAgent: (Long, String, Boolean, String) -> Unit,
+) {
+    val c = LocalRekapColors.current
+    var newName by remember { mutableStateOf("") }
+    var editing by remember { mutableStateOf<AgentSummary?>(null) }
+    var editName by remember { mutableStateOf("") }
+    var editActive by remember { mutableStateOf(true) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = c.card,
+        title = { Text("Kelola Agen Voucher", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = c.ink) },
+        text = {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    OutlinedTextField(
+                        value = newName,
+                        onValueChange = { newName = it },
+                        label = { Text("Tambah agen baru") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Button(
+                        onClick = {
+                            if (newName.isNotBlank()) {
+                                onSaveAgent(0L, newName.trim(), true, "")
+                                newName = ""
+                            }
+                        },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = c.primary, contentColor = c.onPrimary),
+                    ) { Text("Tambah") }
+                }
+
+                editing?.let { ed ->
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = c.cardSubtle,
+                    ) {
+                        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("Ubah agen ${ed.notes.ifBlank { ed.name }}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
+                            OutlinedTextField(value = editName, onValueChange = { editName = it }, label = { Text("Nama agen") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FilterChipBox("Aktif", editActive) { editActive = true }
+                                FilterChipBox("Nonaktif", !editActive) { editActive = false }
+                                Button(
+                                    onClick = {
+                                        onSaveAgent(ed.id, editName, editActive, ed.notes)
+                                        editing = null
+                                    },
+                                    colors = ButtonDefaults.buttonColors(containerColor = c.primary, contentColor = c.onPrimary),
+                                ) { Text("Simpan") }
+                            }
+                        }
+                    }
+                }
+
+                HorizontalDivider(color = c.divider)
+                agents.take(16).forEach { ag ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                editing = ag
+                                editName = ag.name
+                                editActive = ag.isActive
+                            }
+                            .padding(vertical = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            if (ag.name.isBlank()) "- (${ag.notes})" else ag.name,
+                            fontSize = 13.sp,
+                            color = c.ink,
+                        )
+                        Text(if (ag.isActive) "Aktif" else "Nonaktif", fontSize = 12.sp, color = c.muted)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Selesai", color = c.primarySoftInk) }
+        },
+    )
+}
