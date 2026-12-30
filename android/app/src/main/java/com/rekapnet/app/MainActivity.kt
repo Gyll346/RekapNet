@@ -30,6 +30,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -57,6 +58,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -997,20 +999,10 @@ private fun TabIcon(tab: String, color: Color) {
 
 @Composable
 private fun GearIcon(color: Color) {
-    Canvas(modifier = Modifier.size(18.dp)) {
-        val sw = 1.6.dp.toPx()
-        val stroke = Stroke(width = sw, cap = StrokeCap.Round)
-        val cx = size.width / 2f
-        val cy = size.height / 2f
-        drawCircle(color, radius = size.minDimension * 0.2f, center = Offset(cx, cy), style = stroke)
-        drawCircle(color, radius = size.minDimension * 0.36f, center = Offset(cx, cy), style = stroke)
-        for (i in 0 until 4) {
-            val angle = i * Math.PI / 2.0
-            val x1 = cx + (Math.cos(angle) * size.minDimension * 0.36f).toFloat()
-            val y1 = cy + (Math.sin(angle) * size.minDimension * 0.36f).toFloat()
-            val x2 = cx + (Math.cos(angle) * size.minDimension * 0.47f).toFloat()
-            val y2 = cy + (Math.sin(angle) * size.minDimension * 0.47f).toFloat()
-            drawLine(color, Offset(x1, y1), Offset(x2, y2), sw, StrokeCap.Round)
-        }
-    }
+    Icon(
+        painter = painterResource(id = R.drawable.ic_settings_gear),
+        contentDescription = "Pengaturan dan data",
+        tint = color,
+        modifier = Modifier.size(22.dp),
+    )
 }
