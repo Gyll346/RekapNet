@@ -223,6 +223,9 @@ func getCustomersForPeriod(db *sql.DB, year, month int, query, statusFilter stri
 		}
 		out = append(out, r)
 	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	return out, nil
 }
 
@@ -269,7 +272,7 @@ func mondayOf(t time.Time) time.Time {
 	return d.AddDate(0, 0, -offset)
 }
 
-func getAvailableYears(db *sql.DB, includeYear int) []int {
+func getAvailableYears(db *sql.DB, includeYear int) ([]int, error) {
 	seen := map[int]bool{includeYear: true, time.Now().Year(): true}
 	for _, q := range []string{
 		`SELECT DISTINCT year FROM monthly_bills`,
@@ -286,7 +289,11 @@ func getAvailableYears(db *sql.DB, includeYear int) []int {
 				seen[y] = true
 			}
 		}
+		err = rows.Err()
 		rows.Close()
+		if err != nil {
+			return nil, err
+		}
 	}
 	years := make([]int, 0, len(seen))
 	for y := range seen {
@@ -302,7 +309,7 @@ func getAvailableYears(db *sql.DB, includeYear int) []int {
 		}
 		years[j+1] = cur
 	}
-	return years
+	return years, nil
 }
 
 func sumRange(db *sql.DB, startDate, endDate string) (monthlyIn, voucherIn, expTotal, expOps, expHome int64, paidCnt, depDays int) {
@@ -344,13 +351,17 @@ func getPeriodDashboard(db *sql.DB, mode string, year, month int, refDate string
 		year = now.Year()
 	}
 
+	years, err := getAvailableYears(db, year)
+	if err != nil {
+		return nil, err
+	}
 	out := &PeriodDashboardDTO{
 		Mode:           mode,
 		Year:           year,
 		Month:          month,
 		DueReminders:   []DueItem{},
 		Breakdown:      []PeriodBarDTO{},
-		AvailableYears: getAvailableYears(db, year),
+		AvailableYears: years,
 	}
 
 	var totalCust, totalDep, totalExp int
@@ -549,7 +560,11 @@ func getVoucherOverview(db *sql.DB, year, month int) (*VoucherOverviewDTO, error
 		a.IsActive = act == 1
 		out.Agents = append(out.Agents, a)
 	}
+	err = aRows.Err()
 	aRows.Close()
+	if err != nil {
+		return nil, err
+	}
 
 	// Deposit history for selected month
 	dRows, err := db.Query(`
@@ -574,7 +589,11 @@ func getVoucherOverview(db *sql.DB, year, month int) (*VoucherOverviewDTO, error
 		}
 		out.Deposits = append(out.Deposits, d)
 	}
+	err = dRows.Err()
 	dRows.Close()
+	if err != nil {
+		return nil, err
+	}
 
 	// Yearly 12-month chart
 	for i := 0; i < 12; i++ {
@@ -596,7 +615,11 @@ func getVoucherOverview(db *sql.DB, year, month int) (*VoucherOverviewDTO, error
 			out.YearTotal += tot
 		}
 	}
+	err = yRows.Err()
 	yRows.Close()
+	if err != nil {
+		return nil, err
+	}
 
 	return out, nil
 }
@@ -624,7 +647,11 @@ func getCashflowData(db *sql.DB, year, month int, expenseGroup string) (*Cashflo
 		}
 		out.Categories = append(out.Categories, c)
 	}
+	err = cRows.Err()
 	cRows.Close()
+	if err != nil {
+		return nil, err
+	}
 
 	eRows, err := db.Query(`
 		SELECT e.id, e.expense_date, e.amount, e.notes, c.id, c.name, c.group_type
@@ -672,6 +699,10 @@ func getCashflowData(db *sql.DB, year, month int, expenseGroup string) (*Cashflo
 		out.Groups[idx].Total += it.Amount
 		out.Groups[idx].Items = append(out.Groups[idx].Items, it)
 	}
+	err = eRows.Err()
 	eRows.Close()
+	if err != nil {
+		return nil, err
+	}
 	return out, nil
 }

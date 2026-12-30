@@ -199,7 +199,11 @@ func importExcel2026(db *sql.DB, data []byte) (*ImportSummary, error) {
 		}
 		catID[name] = id
 	}
+	err = rows.Err()
 	rows.Close()
+	if err != nil {
+		return nil, err
+	}
 
 	summary := &ImportSummary{}
 	rawOpt := excelize.Options{RawCellValue: true}
@@ -533,7 +537,11 @@ func exportExcel2026(db *sql.DB, year int) ([]byte, error) {
 		}
 		custs = append(custs, c)
 	}
+	err = cRows.Err()
 	cRows.Close()
+	if err != nil {
+		return nil, err
+	}
 
 	paidMap := map[int64]map[int]int64{}
 	bRows, err := db.Query(`SELECT customer_id, month, amount_paid FROM monthly_bills WHERE year = ? AND status = 'paid'`, year)
@@ -553,7 +561,11 @@ func exportExcel2026(db *sql.DB, year int) ([]byte, error) {
 		}
 		paidMap[cid][m] = amt
 	}
+	err = bRows.Err()
 	bRows.Close()
+	if err != nil {
+		return nil, err
+	}
 
 	for i, c := range custs {
 		r := i + 2
@@ -630,7 +642,11 @@ func exportExcel2026(db *sql.DB, year int) ([]byte, error) {
 		f.SetCellValue(sVcr, fmt.Sprintf("D%d", r), dn)
 		r++
 	}
+	err = vRows.Err()
 	vRows.Close()
+	if err != nil {
+		return nil, err
+	}
 
 	var buf bytes.Buffer
 	if err := f.Write(&buf); err != nil {

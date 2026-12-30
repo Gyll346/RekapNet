@@ -124,6 +124,9 @@ func (e *Engine) GetCustomerHistory(customerID int64, year int) (string, error) 
 		}
 		out = append(out, h)
 	}
+	if err := rows.Err(); err != nil {
+		return "", err
+	}
 	return toJSON(out)
 }
 
@@ -213,6 +216,9 @@ func (e *Engine) GetAllAgents() (string, error) {
 		}
 		a.IsActive = act == 1
 		out = append(out, a)
+	}
+	if err := rows.Err(); err != nil {
+		return "", err
 	}
 	return toJSON(out)
 }
@@ -375,6 +381,9 @@ func (e *Engine) GetSettings() (string, error) {
 				s.Theme = v
 			}
 		}
+	}
+	if err := rows.Err(); err != nil {
+		return "", err
 	}
 	return toJSON(s)
 }
