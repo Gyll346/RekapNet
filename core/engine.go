@@ -276,6 +276,22 @@ func (e *Engine) AddVoucherDeposit(agentID int64, depositDate string, amount int
 	return res.LastInsertId()
 }
 
+// UpdateVoucherDeposit updates an existing voucher agent deposit.
+func (e *Engine) UpdateVoucherDeposit(id, agentID int64, depositDate string, amount int64, notes string) error {
+	if amount <= 0 {
+		return fmt.Errorf("nominal setoran harus lebih dari 0")
+	}
+	t, err := time.Parse("2006-01-02", strings.TrimSpace(depositDate))
+	if err != nil {
+		return fmt.Errorf("format tanggal harus YYYY-MM-DD")
+	}
+	_, err = e.db.Exec(
+		`UPDATE voucher_deposits SET agent_id=?, deposit_date=?, year=?, month=?, amount=?, notes=? WHERE id=?`,
+		agentID, t.Format("2006-01-02"), t.Year(), int(t.Month()), amount, strings.TrimSpace(notes), id,
+	)
+	return err
+}
+
 // DeleteVoucherDeposit removes a deposit entry.
 func (e *Engine) DeleteVoucherDeposit(id int64) error {
 	_, err := e.db.Exec(`DELETE FROM voucher_deposits WHERE id=?`, id)

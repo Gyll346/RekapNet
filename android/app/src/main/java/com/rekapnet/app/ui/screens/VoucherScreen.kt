@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rekapnet.app.data.AgentSummary
+import com.rekapnet.app.data.DepositItem
 import com.rekapnet.app.data.VoucherOverview
 import com.rekapnet.app.ui.components.CardBox
 import com.rekapnet.app.ui.components.DashedDivider
@@ -62,6 +63,7 @@ fun VoucherScreen(
     openDeposit: Boolean,
     onConsumeOpenDeposit: () -> Unit,
     onAddDeposit: (agentId: Long, dateISO: String, amount: Long, notes: String) -> Unit,
+    onUpdateDeposit: (id: Long, agentId: Long, dateISO: String, amount: Long, notes: String) -> Unit,
     onDeleteDeposit: (id: Long) -> Unit,
     onSaveAgent: (id: Long, name: String, isActive: Boolean, notes: String) -> Unit,
 ) {
@@ -69,6 +71,7 @@ fun VoucherScreen(
     var subTab by remember { mutableStateOf("agen") }
     var selectedChartMonth by remember { mutableIntStateOf(data.month) }
     var showAddDeposit by remember { mutableStateOf(false) }
+    var editingDeposit by remember { mutableStateOf<DepositItem?>(null) }
     var showManageAgents by remember { mutableStateOf(false) }
 
     LaunchedEffect(openDeposit) {
@@ -211,11 +214,14 @@ fun VoucherScreen(
                         }
                         Surface(shape = shape, color = c.card, border = BorderStroke(1.dp, c.divider)) {
                             Row(
-                                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { editingDeposit = d }
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
+                                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                                     Text(
                                         d.agentName.ifBlank { "-" },
                                         fontSize = 14.sp,
@@ -230,10 +236,21 @@ fun VoucherScreen(
                                         color = c.muted,
                                     )
                                 }
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Column(horizontalAlignment = Alignment.End) {
                                     Text(formatRp(d.amount), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.primarySoftInk, style = TnumStyle)
-                                    TextButton(onClick = { onDeleteDeposit(d.id) }) {
-                                        Text("Hapus", fontSize = 12.sp, color = c.accentSoftInk)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        TextButton(
+                                            onClick = { editingDeposit = d },
+                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                                        ) {
+                                            Text("Ubah", fontSize = 12.sp, color = c.primarySoftInk)
+                                        }
+                                        TextButton(
+                                            onClick = { onDeleteDeposit(d.id) },
+                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                                        ) {
+                                            Text("Hapus", fontSize = 12.sp, color = c.accentSoftInk)
+                                        }
                                     }
                                 }
                             }
@@ -299,12 +316,25 @@ fun VoucherScreen(
     }
 
     if (showAddDeposit) {
-        AddDepositDialog(
+        DepositDialog(
             agents = allAgents.filter { it.isActive }.ifEmpty { allAgents },
+            existing = null,
             onDismiss = { showAddDeposit = false },
             onSave = { agId, dt, amt, note ->
                 onAddDeposit(agId, dt, amt, note)
                 showAddDeposit = false
+            },
+        )
+    }
+
+    editingDeposit?.let { dep ->
+        DepositDialog(
+            agents = allAgents.filter { it.isActive || it.id == dep.agentId }.ifEmpty { allAgents },
+            existing = dep,
+            onDismiss = { editingDeposit = null },
+            onSave = { agId, dt, amt, note ->
+                onUpdateDeposit(dep.id, agId, dt, amt, note)
+                editingDeposit = null
             },
         )
     }
@@ -319,21 +349,29 @@ fun VoucherScreen(
 }
 
 @Composable
-private fun AddDepositDialog(
+private fun DepositDialog(
     agents: List<AgentSummary>,
+    existing: DepositItem?,
     onDismiss: () -> Unit,
     onSave: (Long, String, Long, String) -> Unit,
 ) {
     val c = LocalRekapColors.current
-    var selectedAgentId by remember { mutableStateOf(agents.firstOrNull()?.id ?: 0L) }
-    var dateISO by remember { mutableStateOf(todayISO()) }
-    var amtText by remember { mutableStateOf("80000") }
-    var notes by remember { mutableStateOf("") }
+    var selectedAgentId by remember(existing) { mutableStateOf(existing?.agentId ?: agents.firstOrNull()?.id ?: 0L) }
+    var dateISO by remember(existing) { mutableStateOf(existing?.date ?: todayISO()) }
+    var amtText by remember(existing) { mutableStateOf(existing?.amount?.toString() ?: "80000") }
+    var notes by remember(existing) { mutableStateOf(existing?.notes ?: "") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = c.card,
-        title = { Text("Tambah Setoran Voucher", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = c.ink) },
+        title = {
+            Text(
+                if (existing == null) "Tambah Setoran Voucher" else "Edit Setoran Voucher",
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = c.ink,
+            )
+        },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (agents.isEmpty()) {

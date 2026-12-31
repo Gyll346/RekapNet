@@ -541,6 +541,18 @@ private fun RekapNetApp(bridge: EngineBridge) {
                                         }.onFailure { toast("Gagal: ${it.message}") }
                                     }
                                 },
+                                onUpdateDeposit = { id, agId, dt, amt, note ->
+                                    scope.launch {
+                                        runCatching {
+                                            withContext(Dispatchers.IO) {
+                                                bridge.updateVoucherDeposit(id, agId, dt, amt, note)
+                                            }
+                                        }.onSuccess {
+                                            toast("Setoran diperbarui.")
+                                            reloadAll()
+                                        }.onFailure { toast("Gagal: ${it.message}") }
+                                    }
+                                },
                                 onDeleteDeposit = { id ->
                                     scope.launch {
                                         withContext(Dispatchers.IO) { bridge.deleteVoucherDeposit(id) }

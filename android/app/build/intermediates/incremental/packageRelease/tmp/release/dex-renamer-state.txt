@@ -1,4 +1,4 @@
-#Wed Dec 30 11:22:08 WIB 2026
+#Thu Dec 31 07:55:22 WIB 2026
 base.0=C\:\\Users\\dell\\Documents\\Manggang Ragyl Alfari\\Project Web dan Aplikasi\\belajar golang\\Project WiFi\\android\\app\\build\\intermediates\\dex\\release\\mergeDexRelease\\classes.dex
 base.1=C\:\\Users\\dell\\Documents\\Manggang Ragyl Alfari\\Project Web dan Aplikasi\\belajar golang\\Project WiFi\\android\\app\\build\\intermediates\\dex\\release\\mergeDexRelease\\classes2.dex
 path.0=classes.dex

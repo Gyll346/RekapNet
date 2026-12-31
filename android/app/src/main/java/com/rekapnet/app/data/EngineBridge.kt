@@ -384,6 +384,17 @@ class EngineBridge(private val context: Context) {
         return call(req).toLong()
     }
 
+    fun updateVoucherDeposit(id: Long, agentId: Long, dateISO: String, amount: Long, notes: String) {
+        val req = JSONObject()
+            .put("cmd", "update_voucher_deposit")
+            .put("id", id)
+            .put("agentId", agentId)
+            .put("date", dateISO)
+            .put("amount", amount)
+            .put("notes", notes)
+        call(req)
+    }
+
     fun deleteVoucherDeposit(id: Long) {
         call(JSONObject().put("cmd", "delete_voucher_deposit").put("id", id))
     }

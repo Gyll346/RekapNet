@@ -135,6 +135,11 @@ func dispatch(eng *core.Engine, req request) response {
 			return response{OK: false, Error: err.Error()}
 		}
 		return response{OK: true, Data: fmt.Sprintf("%d", id)}
+	case "update_voucher_deposit":
+		if err := eng.UpdateVoucherDeposit(req.ID, req.AgentID, req.Date, req.Amount, req.Notes); err != nil {
+			return response{OK: false, Error: err.Error()}
+		}
+		return response{OK: true, Data: "ok"}
 	case "delete_voucher_deposit":
 		if err := eng.DeleteVoucherDeposit(req.ID); err != nil {
 			return response{OK: false, Error: err.Error()}
