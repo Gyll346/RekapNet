@@ -15,8 +15,14 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -217,4 +223,84 @@ fun FilterChipBox(
             maxLines = 1,
         )
     }
+}
+
+@Composable
+fun SelectionBar(
+    count: Int,
+    allSelected: Boolean,
+    onToggleAll: () -> Unit,
+    onCancel: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val c = LocalRekapColors.current
+    Surface(color = c.cardSubtle) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("$count dipilih", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
+                    TextButton(onClick = onCancel) {
+                        Text("Batal", fontSize = 13.sp, color = c.muted)
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TextButton(onClick = onToggleAll) {
+                        Text(
+                            if (allSelected) "Lepas semua" else "Pilih semua",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = c.primarySoftInk,
+                        )
+                    }
+                    Button(
+                        onClick = onDelete,
+                        modifier = Modifier.heightIn(min = 44.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.onAccent),
+                    ) {
+                        Text("Hapus ($count)", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+            HorizontalDivider(color = c.divider)
+        }
+    }
+}
+
+@Composable
+fun ConfirmDeleteDialog(
+    title: String,
+    message: String,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    val c = LocalRekapColors.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = c.card,
+        title = { Text(title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = c.ink) },
+        text = { Text(message, fontSize = 14.sp, color = c.muted) },
+        confirmButton = {
+            Button(
+                onClick = onConfirm,
+                colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.onAccent),
+            ) { Text("Hapus") }
+        },
+        dismissButton = {
+            OutlinedButton(onClick = onDismiss) { Text("Batal", color = c.ink) }
+        },
+    )
 }

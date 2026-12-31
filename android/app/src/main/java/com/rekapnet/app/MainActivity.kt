@@ -553,11 +553,17 @@ private fun RekapNetApp(bridge: EngineBridge) {
                                         }.onFailure { toast("Gagal: ${it.message}") }
                                     }
                                 },
-                                onDeleteDeposit = { id ->
+                                onDeleteDeposits = { ids ->
                                     scope.launch {
-                                        withContext(Dispatchers.IO) { bridge.deleteVoucherDeposit(id) }
-                                        toast("Setoran dihapus.")
-                                        reloadAll()
+                                        runCatching {
+                                            withContext(Dispatchers.IO) { ids.forEach { bridge.deleteVoucherDeposit(it) } }
+                                        }.onSuccess {
+                                            toast(if (ids.size == 1) "Setoran dihapus." else "${ids.size} setoran dihapus.")
+                                            reloadAll()
+                                        }.onFailure {
+                                            toast("Gagal: ${it.message}")
+                                            reloadAll()
+                                        }
                                     }
                                 },
                                 onSaveAgent = { id, name, active, note ->
@@ -598,11 +604,17 @@ private fun RekapNetApp(bridge: EngineBridge) {
                                         }.onFailure { toast("Gagal: ${it.message}") }
                                     }
                                 },
-                                onDeleteExpense = { id ->
+                                onDeleteExpenses = { ids ->
                                     scope.launch {
-                                        withContext(Dispatchers.IO) { bridge.deleteExpense(id) }
-                                        toast("Pengeluaran dihapus.")
-                                        reloadAll()
+                                        runCatching {
+                                            withContext(Dispatchers.IO) { ids.forEach { bridge.deleteExpense(it) } }
+                                        }.onSuccess {
+                                            toast(if (ids.size == 1) "Pengeluaran dihapus." else "${ids.size} pengeluaran dihapus.")
+                                            reloadAll()
+                                        }.onFailure {
+                                            toast("Gagal: ${it.message}")
+                                            reloadAll()
+                                        }
                                     }
                                 },
                                 onSaveMonthNote = { note ->

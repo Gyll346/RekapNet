@@ -1,8 +1,10 @@
 package com.rekapnet.app.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +23,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -45,9 +49,11 @@ import com.rekapnet.app.data.AgentSummary
 import com.rekapnet.app.data.DepositItem
 import com.rekapnet.app.data.VoucherOverview
 import com.rekapnet.app.ui.components.CardBox
+import com.rekapnet.app.ui.components.ConfirmDeleteDialog
 import com.rekapnet.app.ui.components.DashedDivider
 import com.rekapnet.app.ui.components.FilterChipBox
 import com.rekapnet.app.ui.components.SegmentedBar
+import com.rekapnet.app.ui.components.SelectionBar
 import com.rekapnet.app.ui.components.TnumStyle
 import com.rekapnet.app.ui.components.formatDateIndo
 import com.rekapnet.app.ui.components.formatRp
@@ -56,6 +62,7 @@ import com.rekapnet.app.ui.components.monthNameShort
 import com.rekapnet.app.ui.components.todayISO
 import com.rekapnet.app.ui.theme.LocalRekapColors
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun VoucherScreen(
     data: VoucherOverview,
@@ -64,7 +71,7 @@ fun VoucherScreen(
     onConsumeOpenDeposit: () -> Unit,
     onAddDeposit: (agentId: Long, dateISO: String, amount: Long, notes: String) -> Unit,
     onUpdateDeposit: (id: Long, agentId: Long, dateISO: String, amount: Long, notes: String) -> Unit,
-    onDeleteDeposit: (id: Long) -> Unit,
+    onDeleteDeposits: (ids: List<Long>) -> Unit,
     onSaveAgent: (id: Long, name: String, isActive: Boolean, notes: String) -> Unit,
 ) {
     val c = LocalRekapColors.current
@@ -73,6 +80,18 @@ fun VoucherScreen(
     var showAddDeposit by remember { mutableStateOf(false) }
     var editingDeposit by remember { mutableStateOf<DepositItem?>(null) }
     var showManageAgents by remember { mutableStateOf(false) }
+    var selectedIds by remember { mutableStateOf(setOf<Long>()) }
+    var pendingDelete by remember { mutableStateOf<Pair<List<Long>, String>?>(null) }
+
+    val visibleDepositIds = remember(data.deposits) { data.deposits.map { it.id }.toSet() }
+    val selecting = subTab == "riwayat" && selectedIds.isNotEmpty()
+
+    LaunchedEffect(data.year, data.month, subTab) {
+        selectedIds = emptySet()
+    }
+    LaunchedEffect(visibleDepositIds) {
+        if (selectedIds.isNotEmpty()) selectedIds = selectedIds.intersect(visibleDepositIds)
+    }
 
     LaunchedEffect(openDeposit) {
         if (openDeposit) {
@@ -81,11 +100,27 @@ fun VoucherScreen(
         }
     }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
+    Column(modifier = Modifier.fillMaxSize()) {
+        if (selecting) {
+            SelectionBar(
+                count = selectedIds.size,
+                allSelected = visibleDepositIds.isNotEmpty() && selectedIds.size == visibleDepositIds.size,
+                onToggleAll = {
+                    selectedIds = if (selectedIds.size == visibleDepositIds.size) emptySet() else visibleDepositIds
+                },
+                onCancel = { selectedIds = emptySet() },
+                onDelete = {
+                    val ids = selectedIds.toList()
+                    pendingDelete = ids to "Yakin ingin menghapus ${ids.size} setoran voucher terpilih? Tindakan ini tidak bisa dibatalkan."
+                },
+            )
+        }
+
+        LazyColumn(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
         item(key = "header") {
             CardBox {
                 Row(
@@ -212,15 +247,42 @@ fun VoucherScreen(
                             idx == data.deposits.lastIndex -> RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp)
                             else -> RoundedCornerShape(0.dp)
                         }
-                        Surface(shape = shape, color = c.card, border = BorderStroke(1.dp, c.divider)) {
+                        val isSelected = d.id in selectedIds
+                        Surface(
+                            shape = shape,
+                            color = if (isSelected) c.accentSoft else c.card,
+                            border = BorderStroke(1.dp, if (isSelected) c.accent else c.divider),
+                        ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable { editingDeposit = d }
+                                    .combinedClickable(
+                                        onLongClickLabel = "Pilih untuk hapus",
+                                        onClick = {
+                                            if (selecting) {
+                                                selectedIds = if (isSelected) selectedIds - d.id else selectedIds + d.id
+                                            } else {
+                                                editingDeposit = d
+                                            }
+                                        },
+                                        onLongClick = { selectedIds = selectedIds + d.id },
+                                    )
                                     .padding(horizontal = 12.dp, vertical = 10.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
+                                if (selecting) {
+                                    Checkbox(
+                                        checked = isSelected,
+                                        onCheckedChange = null,
+                                        modifier = Modifier.padding(end = 8.dp),
+                                        colors = CheckboxDefaults.colors(
+                                            checkedColor = c.accent,
+                                            checkmarkColor = c.onAccent,
+                                            uncheckedColor = c.controlBorder,
+                                        ),
+                                    )
+                                }
                                 Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                                     Text(
                                         d.agentName.ifBlank { "-" },
@@ -237,19 +299,23 @@ fun VoucherScreen(
                                     )
                                 }
                                 Column(horizontalAlignment = Alignment.End) {
-                                    Text(formatRp(d.amount), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.primarySoftInk, style = TnumStyle)
-                                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        TextButton(
-                                            onClick = { editingDeposit = d },
-                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                                        ) {
-                                            Text("Ubah", fontSize = 12.sp, color = c.primarySoftInk)
-                                        }
-                                        TextButton(
-                                            onClick = { onDeleteDeposit(d.id) },
-                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                                        ) {
-                                            Text("Hapus", fontSize = 12.sp, color = c.accentSoftInk)
+                                    Text(formatRp(d.amount), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = if (isSelected) c.accentSoftInk else c.primarySoftInk, style = TnumStyle)
+                                    if (!selecting) {
+                                        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            TextButton(
+                                                onClick = { editingDeposit = d },
+                                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                                            ) {
+                                                Text("Ubah", fontSize = 12.sp, color = c.primarySoftInk)
+                                            }
+                                            TextButton(
+                                                onClick = {
+                                                    pendingDelete = listOf(d.id) to "Yakin ingin menghapus setoran ${d.agentName.ifBlank { "-" }} (${formatDateIndo(d.date)}, ${formatRp(d.amount)})?"
+                                                },
+                                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                                            ) {
+                                                Text("Hapus", fontSize = 12.sp, color = c.accentSoftInk)
+                                            }
                                         }
                                     }
                                 }
@@ -313,6 +379,20 @@ fun VoucherScreen(
                 }
             }
         }
+    }
+    }
+
+    pendingDelete?.let { (ids, message) ->
+        ConfirmDeleteDialog(
+            title = if (ids.size == 1) "Hapus Setoran?" else "Hapus ${ids.size} Setoran?",
+            message = message,
+            onDismiss = { pendingDelete = null },
+            onConfirm = {
+                onDeleteDeposits(ids)
+                pendingDelete = null
+                selectedIds = emptySet()
+            },
+        )
     }
 
     if (showAddDeposit) {

@@ -1,8 +1,10 @@
 package com.rekapnet.app.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +24,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -42,9 +46,11 @@ import androidx.compose.ui.unit.sp
 import com.rekapnet.app.data.CashflowData
 import com.rekapnet.app.data.ExpenseCategory
 import com.rekapnet.app.ui.components.CardBox
+import com.rekapnet.app.ui.components.ConfirmDeleteDialog
 import com.rekapnet.app.ui.components.DashedDivider
 import com.rekapnet.app.ui.components.FilterChipBox
 import com.rekapnet.app.ui.components.SegmentedBar
+import com.rekapnet.app.ui.components.SelectionBar
 import com.rekapnet.app.ui.components.TnumStyle
 import com.rekapnet.app.ui.components.formatDateIndo
 import com.rekapnet.app.ui.components.formatRp
@@ -53,6 +59,7 @@ import com.rekapnet.app.ui.components.monthNameShort
 import com.rekapnet.app.ui.components.todayISO
 import com.rekapnet.app.ui.theme.LocalRekapColors
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ArusKasScreen(
     data: CashflowData,
@@ -63,13 +70,15 @@ fun ArusKasScreen(
     onIncomeFilter: (String) -> Unit,
     onExpenseFilter: (String) -> Unit,
     onAddExpense: (catId: Long, dateISO: String, amount: Long, notes: String) -> Unit,
-    onDeleteExpense: (id: Long) -> Unit,
+    onDeleteExpenses: (ids: List<Long>) -> Unit,
     onSaveMonthNote: (note: String) -> Unit,
 ) {
     val c = LocalRekapColors.current
     var showAddExpense by remember { mutableStateOf(false) }
     var showEditNote by remember { mutableStateOf(false) }
     var expandedCatId by remember { mutableStateOf<Long?>(null) }
+    var selectedIds by remember { mutableStateOf(setOf<Long>()) }
+    var pendingDelete by remember { mutableStateOf<Pair<List<Long>, String>?>(null) }
 
     LaunchedEffect(openExpense) {
         if (openExpense) {
@@ -87,6 +96,18 @@ fun ArusKasScreen(
         }
     }
 
+    val visibleExpenseIds = remember(filteredGroups, expandedCatId) {
+        filteredGroups.find { it.categoryId == expandedCatId }?.items?.map { it.id }?.toSet().orEmpty()
+    }
+    val selecting = selectedIds.isNotEmpty()
+
+    LaunchedEffect(data.year, data.month, expenseFilter, expandedCatId) {
+        selectedIds = emptySet()
+    }
+    LaunchedEffect(visibleExpenseIds) {
+        if (selectedIds.isNotEmpty()) selectedIds = selectedIds.intersect(visibleExpenseIds)
+    }
+
     val totalExpenseAll = data.expenseOps + data.expenseHome + data.expenseOther
     val income = when (incomeFilter) {
         "bulanan" -> data.monthlyIn
@@ -98,11 +119,27 @@ fun ArusKasScreen(
     val maxBar = maxOf(income, expenseForNet, 1L)
     val filteredSum = remember(filteredGroups) { filteredGroups.sumOf { it.total } }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    Column(modifier = Modifier.fillMaxSize()) {
+        if (selecting) {
+            SelectionBar(
+                count = selectedIds.size,
+                allSelected = visibleExpenseIds.isNotEmpty() && selectedIds.size == visibleExpenseIds.size,
+                onToggleAll = {
+                    selectedIds = if (selectedIds.size == visibleExpenseIds.size) emptySet() else visibleExpenseIds
+                },
+                onCancel = { selectedIds = emptySet() },
+                onDelete = {
+                    val ids = selectedIds.toList()
+                    pendingDelete = ids to "Yakin ingin menghapus ${ids.size} pengeluaran terpilih? Tindakan ini tidak bisa dibatalkan."
+                },
+            )
+        }
+
+        LazyColumn(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
         item(key = "header") {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -245,20 +282,52 @@ fun ArusKasScreen(
                                     .padding(horizontal = 12.dp, vertical = 6.dp),
                                 verticalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
-                                g.items.forEach { it ->
+                                g.items.forEach { exp ->
+                                    val isSelected = exp.id in selectedIds
                                     Row(
-                                        modifier = Modifier.fillMaxWidth(),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(if (isSelected) c.accentSoft else c.canvas)
+                                            .heightIn(min = 44.dp)
+                                            .combinedClickable(
+                                                onLongClickLabel = "Pilih untuk hapus",
+                                                onClick = {
+                                                    if (selecting) {
+                                                        selectedIds = if (isSelected) selectedIds - exp.id else selectedIds + exp.id
+                                                    }
+                                                },
+                                                onLongClick = { selectedIds = selectedIds + exp.id },
+                                            )
+                                            .padding(horizontal = 4.dp, vertical = 4.dp),
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
+                                        if (selecting) {
+                                            Checkbox(
+                                                checked = isSelected,
+                                                onCheckedChange = null,
+                                                modifier = Modifier.padding(end = 6.dp),
+                                                colors = CheckboxDefaults.colors(
+                                                    checkedColor = c.accent,
+                                                    checkmarkColor = c.onAccent,
+                                                    uncheckedColor = c.controlBorder,
+                                                ),
+                                            )
+                                        }
                                         Column(modifier = Modifier.weight(1f)) {
-                                            Text(it.notes.ifBlank { "Tanpa keterangan" }, fontSize = 12.sp, color = c.ink)
-                                            Text(formatDateIndo(it.date), fontSize = 12.sp, color = c.muted)
+                                            Text(exp.notes.ifBlank { "Tanpa keterangan" }, fontSize = 12.sp, color = c.ink)
+                                            Text(formatDateIndo(exp.date), fontSize = 12.sp, color = c.muted)
                                         }
                                         Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Text(formatRp(it.amount), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = c.ink, style = TnumStyle)
-                                            TextButton(onClick = { onDeleteExpense(it.id) }) {
-                                                Text("Hapus", fontSize = 12.sp, color = c.accentSoftInk)
+                                            Text(formatRp(exp.amount), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = if (isSelected) c.accentSoftInk else c.ink, style = TnumStyle)
+                                            if (!selecting) {
+                                                TextButton(onClick = {
+                                                    val label = exp.notes.ifBlank { g.categoryName }
+                                                    pendingDelete = listOf(exp.id) to "Yakin ingin menghapus pengeluaran $label (${formatDateIndo(exp.date)}, ${formatRp(exp.amount)})?"
+                                                }) {
+                                                    Text("Hapus", fontSize = 12.sp, color = c.accentSoftInk)
+                                                }
                                             }
                                         }
                                     }
@@ -269,6 +338,20 @@ fun ArusKasScreen(
                 }
             }
         }
+    }
+    }
+
+    pendingDelete?.let { (ids, message) ->
+        ConfirmDeleteDialog(
+            title = if (ids.size == 1) "Hapus Pengeluaran?" else "Hapus ${ids.size} Pengeluaran?",
+            message = message,
+            onDismiss = { pendingDelete = null },
+            onConfirm = {
+                onDeleteExpenses(ids)
+                pendingDelete = null
+                selectedIds = emptySet()
+            },
+        )
     }
 
     if (showAddExpense) {
