@@ -31,6 +31,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TriStateCheckbox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -76,7 +78,7 @@ fun ArusKasScreen(
     val c = LocalRekapColors.current
     var showAddExpense by remember { mutableStateOf(false) }
     var showEditNote by remember { mutableStateOf(false) }
-    var expandedCatId by remember { mutableStateOf<Long?>(null) }
+    var expandedCatIds by remember { mutableStateOf(setOf<Long>()) }
     var selectedIds by remember { mutableStateOf(setOf<Long>()) }
     var pendingDelete by remember { mutableStateOf<Pair<List<Long>, String>?>(null) }
 
@@ -96,12 +98,12 @@ fun ArusKasScreen(
         }
     }
 
-    val visibleExpenseIds = remember(filteredGroups, expandedCatId) {
-        filteredGroups.find { it.categoryId == expandedCatId }?.items?.map { it.id }?.toSet().orEmpty()
+    val visibleExpenseIds = remember(filteredGroups) {
+        filteredGroups.flatMap { it.items }.map { it.id }.toSet()
     }
     val selecting = selectedIds.isNotEmpty()
 
-    LaunchedEffect(data.year, data.month, expenseFilter, expandedCatId) {
+    LaunchedEffect(data.year, data.month, expenseFilter) {
         selectedIds = emptySet()
     }
     LaunchedEffect(visibleExpenseIds) {
@@ -252,27 +254,62 @@ fun ArusKasScreen(
                     idx == filteredGroups.lastIndex -> RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp)
                     else -> RoundedCornerShape(0.dp)
                 }
-                val expanded = expandedCatId == g.categoryId
+                val expanded = g.categoryId in expandedCatIds
+                val catItemIds = g.items.map { it.id }.toSet()
+                val selectedInCat = catItemIds.count { it in selectedIds }
+                val allCatSelected = catItemIds.isNotEmpty() && selectedInCat == catItemIds.size
+                val toggleState = when {
+                    allCatSelected -> ToggleableState.On
+                    selectedInCat > 0 -> ToggleableState.Indeterminate
+                    else -> ToggleableState.Off
+                }
                 val grpLabel = if (g.groupType == "operasional") "Operasional" else "Rumah"
-                Surface(shape = shape, color = c.card, border = BorderStroke(1.dp, c.divider)) {
+                Surface(
+                    shape = shape,
+                    color = if (allCatSelected) c.accentSoft else c.card,
+                    border = BorderStroke(1.dp, if (selectedInCat > 0) c.accent else c.divider),
+                ) {
                     Column {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { expandedCatId = if (expanded) null else g.categoryId }
+                                .combinedClickable(
+                                    onLongClickLabel = "Pilih kategori untuk hapus",
+                                    onClick = {
+                                        if (selecting) {
+                                            selectedIds = if (allCatSelected) selectedIds - catItemIds else selectedIds + catItemIds
+                                        } else {
+                                            expandedCatIds = if (expanded) expandedCatIds - g.categoryId else expandedCatIds + g.categoryId
+                                        }
+                                    },
+                                    onLongClick = { selectedIds = selectedIds + catItemIds },
+                                )
                                 .padding(12.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
+                            if (selecting) {
+                                TriStateCheckbox(
+                                    state = toggleState,
+                                    onClick = null,
+                                    modifier = Modifier.padding(end = 8.dp),
+                                    colors = CheckboxDefaults.colors(
+                                        checkedColor = c.accent,
+                                        checkmarkColor = c.onAccent,
+                                        uncheckedColor = c.controlBorder,
+                                    ),
+                                )
+                            }
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(g.categoryName, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
                                 Text(
-                                    "$grpLabel · ${g.items.size} item" + if (expanded) " (tutup)" else " (lihat rincian)",
+                                    if (selectedInCat > 0) "$grpLabel · $selectedInCat/${g.items.size} dipilih"
+                                    else "$grpLabel · ${g.items.size} item" + if (expanded) " (tutup)" else " (lihat rincian)",
                                     fontSize = 12.sp,
                                     color = c.muted,
                                 )
                             }
-                            Text(formatRp(g.total), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.ink, style = TnumStyle)
+                            Text(formatRp(g.total), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = if (allCatSelected) c.accentSoftInk else c.ink, style = TnumStyle)
                         }
                         if (expanded) {
                             Column(
